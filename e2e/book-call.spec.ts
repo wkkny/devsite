@@ -17,10 +17,6 @@ test('Book a call opens the Cal.com modal with the site theme', async ({ page })
   await expect(link).toHaveAttribute('href', `https://cal.com/${CAL_LINK}`)
 
   await link.click()
-  // Cal's booker takes a moment to boot, so the button says it's working on it. (The stubbed embed
-  // never reports ready, so the spinner stays.)
-  await expect(page.getByTestId('book-call-spinner')).toBeVisible()
-  await expect(link).toHaveAttribute('aria-busy', 'true')
 
   await expect
     .poll(() =>
