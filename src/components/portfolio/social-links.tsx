@@ -5,6 +5,7 @@ import { FaXTwitter } from 'react-icons/fa6'
 import { FiArrowUpRight, FiCheck, FiChevronDown, FiGithub, FiMail } from 'react-icons/fi'
 import { TbCopy } from 'react-icons/tb'
 
+import { BookCallButton } from '@/components/portfolio/book-call-button'
 import { MailFlight } from '@/components/portfolio/mail-flight'
 import { mailApp, mailClients, type MailClient } from '@/components/portfolio/mail-clients'
 import { useEmailFeedback } from '@/components/portfolio/use-email-feedback'
@@ -324,6 +325,7 @@ export function SocialLinks() {
         </Menu.Positioner>
       </Menu.Portal>
       </Menu.Root>
+      <BookCallButton />
       </TooltipGroup>
       <span aria-live="polite" className="sr-only">
         {announcement}
