@@ -12,6 +12,8 @@ export const portfolioOwner = {
   githubUrl: 'https://github.com/wkkny',
   githubRepositoriesUrl: 'https://github.com/wkkny?tab=repositories',
   xUrl: 'https://x.com/wkknyy',
+  // Cal.com username/event slug for the Book a call modal.
+  calLink: 'imkenny/know-me',
   visitorCounterUrl: '/api/visitors',
 } as const
 
