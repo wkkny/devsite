@@ -1,11 +1,12 @@
 import type { ComponentProps } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { LuMoon, LuSun } from 'react-icons/lu'
 
 import { Button } from '@/components/ui/button'
 import { useTheme } from '@/components/theme-context'
 import { click8bitSound } from '@/lib/click-8bit'
 import { SPRING_SWAP } from '@/lib/ease'
+import { useReducedMotion } from '@/lib/media'
 import { playSound, warmSound } from '@/lib/sound-engine'
 
 // Spreads the rest of its props so a wrapper such as Tooltip can attach its handlers.

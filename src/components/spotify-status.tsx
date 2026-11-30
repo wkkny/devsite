@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 
 import { Tooltip } from '@/components/tooltip'
 import { EASE_OUT } from '@/lib/ease'
+import { useReducedMotion } from '@/lib/media'
 import { formatRelativeTime } from '@/lib/relative-time'
 import {
   isNowPlayingResponse,

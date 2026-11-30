@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState, type ComponentType } from 'react'
-import { motion, useReducedMotion } from 'motion/react'
+import { motion } from 'motion/react'
 import { FiMapPin } from 'react-icons/fi'
 
 import { SpotifyStatus } from '@/components/spotify-status'
@@ -9,15 +9,13 @@ import { useTheme } from '@/components/theme-context'
 import { ViewerCounter } from '@/components/viewer-counter'
 import { SocialLinks } from '@/components/portfolio/social-links'
 import { EASE_OUT } from '@/lib/ease'
-import { prefersReducedMotion } from '@/lib/media'
+import { useReducedMotion } from '@/lib/media'
 import { portfolioOwner } from '@/data'
 
-// The optional banner chunk is only needed when motion is allowed. It starts downloading as soon as
-// this module runs, not at first render, so the live field is usually ready before the blade
-// reaches it.
+// The banner chunk starts downloading as soon as this module runs, not at first render, so the
+// field is usually ready before the blade reaches it. Reduced motion gets it too, drawn still.
 const loadBanner = () => import('./profile-banner').catch(() => ({ default: () => null }))
-const bannerChunk =
-  typeof window !== 'undefined' && !prefersReducedMotion() ? loadBanner() : null
+const bannerChunk = typeof window !== 'undefined' ? loadBanner() : null
 const ProfileBanner = lazy<ComponentType>(() => bannerChunk ?? loadBanner())
 
 // A sliver of blade is already there at first paint, and the expo-out curve puts about 40% of the
@@ -81,16 +79,11 @@ export function ProfileSection() {
           animate={reducedMotion ? { opacity: 1 } : { clipPath: 'polygon(0 0, 116% 0, 100% 100%, 0 100%)' }}
           transition={reducedMotion ? { duration: 0.2, ease: EASE_OUT } : bannerTransition}
         >
-          {/* With motion, the live field prints itself in behind the blade. Reduced motion gets a still
-              checkerboard of the same 4px cells instead of the animated field. */}
-          {reducedMotion && (
-            <div className="absolute inset-0" style={{ backgroundImage: 'repeating-conic-gradient(var(--portfolio-blue) 0 25%, transparent 0 50%)', backgroundSize: '8px 8px', opacity: 0.16 }} />
-          )}
-          {!reducedMotion && (
-            <Suspense fallback={null}>
-              <ProfileBanner />
-            </Suspense>
-          )}
+          {/* With motion, the live field prints itself in behind the blade. Reduced motion gets the same
+              field, frozen, faded in rather than wiped. */}
+          <Suspense fallback={null}>
+            <ProfileBanner />
+          </Suspense>
         </motion.div>
       </div>
       <div className="relative z-20 -mt-24 flex flex-col gap-5 sm:-mt-32 sm:gap-6">

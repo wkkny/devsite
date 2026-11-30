@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { DitherCanvas } from '@/components/dither-canvas'
 import { useTheme } from '@/components/theme-context'
 import { sendDitherPulse } from '@/lib/dither-pulse'
+import { useReducedMotion } from '@/lib/media'
 
 const HINT_KEY = 'banner-hinted'
 // Once the hero has settled and the visitor has had a moment with it.
@@ -14,8 +15,14 @@ type Calm = { x: number; y: number; radius: number; strength: number }
 
 // Site defaults for the banner. Colors come from the theme tokens, so restyle it with classes.
 // Kept in its own chunk so the banner stays optional.
+//
+// Visitors who prefer reduced motion get the same field, drawn once and frozen. It still answers the
+// cursor (the glow and lens follow the visitor's own hand), but it doesn't drift, breathe, print in,
+// or send rings across the header. The setting is watched live, so turning animations back on starts
+// the drift without a reload.
 export default function ProfileBanner() {
   const { theme } = useTheme()
+  const still = useReducedMotion()
   const ref = useRef<HTMLDivElement>(null)
   const [calm, setCalm] = useState<Calm>()
 
@@ -48,6 +55,7 @@ export default function ProfileBanner() {
 
   // One ring from beside the avatar, once per visit, so people learn the banner answers them.
   useEffect(() => {
+    if (still) return
     try {
       if (window.sessionStorage.getItem(HINT_KEY)) return
     } catch {
@@ -65,7 +73,7 @@ export default function ProfileBanner() {
       sendDitherPulse({ clientX: rect.right - rect.width * 0.2, clientY: rect.top + rect.height * 0.25, strength: 5, duration: 1.2 })
     }, HINT_DELAY_MS)
     return () => window.clearTimeout(timer)
-  }, [])
+  }, [still])
 
   return (
     <div ref={ref} className="absolute inset-0">
@@ -88,6 +96,7 @@ export default function ProfileBanner() {
         hoverRadius={18}
         hoverBoost={0.12}
         // A tighter, quicker ring than the default reads as a snap rather than a screensaver.
+        shockwave={!still}
         shockwaveSpeed={170}
         shockwaveWidth={7}
         shockwaveDuration={1.25}
@@ -95,8 +104,9 @@ export default function ProfileBanner() {
         shockwaveBoost={0.35}
         // The field prints itself in behind the blade in three Bayer steps, rather than fading in over
         // a placeholder, and then drifts and breathes slowly so it reads as alive at rest.
-        printIn={720}
-        breathe={0.025}
+        paused={still}
+        printIn={still ? 0 : 720}
+        breathe={still ? 0 : 0.025}
         speed={0.24}
       />
     </div>
