@@ -2,7 +2,7 @@ import { useCallback, useSyncExternalStore } from 'react'
 
 export const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
 
-/** A one-off check, for code outside React or inside an event handler. Components use motion's `useReducedMotion()`. */
+/** A one-off check, for code outside React or inside an event handler. Components should use `useReducedMotion()`. */
 export function prefersReducedMotion() {
   return window.matchMedia(REDUCED_MOTION_QUERY).matches
 }
@@ -18,4 +18,9 @@ export function useMediaQuery(query: string) {
     [query],
   )
   return useSyncExternalStore(subscribe, () => window.matchMedia(query).matches, () => false)
+}
+
+/** Whether the user prefers reduced motion, kept in sync as the OS setting changes. */
+export function useReducedMotion() {
+  return useMediaQuery(REDUCED_MOTION_QUERY)
 }

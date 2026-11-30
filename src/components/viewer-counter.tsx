@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { animate, motion, useReducedMotion } from 'motion/react'
+import { animate, motion } from 'motion/react'
 import { FiEye } from 'react-icons/fi'
 
 import { Tooltip } from '@/components/tooltip'
 import { portfolioOwner } from '@/data'
 import { EASE_OUT } from '@/lib/ease'
+import { useReducedMotion } from '@/lib/media'
 
 const VISITED_KEY = 'visitor-counted'
 // A count in flight blocks other tabs for this long. If the page closes mid-request,
@@ -23,6 +24,7 @@ function shouldCountVisit() {
 // Counts up from zero once. It writes the text directly, so the count never re-renders React.
 function CountUp({ value }: { value: number }) {
   const ref = useRef<HTMLSpanElement>(null)
+  const settledValueRef = useRef<number | null>(null)
   const reduce = useReducedMotion()
 
   useEffect(() => {
@@ -31,11 +33,20 @@ function CountUp({ value }: { value: number }) {
     const show = (current: number) => {
       node.textContent = Math.round(current).toLocaleString()
     }
-    if (reduce) {
+    if (reduce || settledValueRef.current === value) {
       show(value)
+      settledValueRef.current = value
       return
     }
-    const controls = animate(0, value, { duration: 0.38, ease: EASE_OUT, delay: 0.32, onUpdate: show })
+    const controls = animate(0, value, {
+      duration: 0.38,
+      ease: EASE_OUT,
+      delay: 0.32,
+      onUpdate: show,
+      onComplete: () => {
+        settledValueRef.current = value
+      },
+    })
     return () => controls.stop()
   }, [value, reduce])
 

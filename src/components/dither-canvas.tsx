@@ -180,6 +180,7 @@ export function DitherCanvas({
   const printStartRef = useRef<number | null>(null)
   const wavesRef = useRef<Wave[]>([])
   const insideRef = useRef(false)
+  const wasMovingRef = useRef(false)
   const hoverX = useSpring(0, { stiffness: 260, damping: 32, mass: 0.6 })
   const hoverY = useSpring(0, { stiffness: 260, damping: 32, mass: 0.6 })
   const hoverStrength = useSpring(0, { stiffness: 140, damping: 24 })
@@ -187,6 +188,13 @@ export function DitherCanvas({
   useEffect(() => {
     lastDrawRef.current = -Infinity
   }, [cellSize, matrixSize, scale, rotation, density, contrast, detail, warp, fade, tone, toneAlpha, calm?.x, calm?.y, calm?.radius, calm?.strength, paused])
+
+  // Pausing (e.g. reduced motion switched on mid-visit) also stops any ring already travelling.
+  useEffect(() => {
+    if (!paused) return
+    wavesRef.current = []
+    lastDrawRef.current = -Infinity
+  }, [paused])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -342,14 +350,19 @@ export function DitherCanvas({
     const printing = printProgress < 1
     const moving = printing || waves.length > 0 || hoverStrength.isAnimating() || hoverX.isAnimating() || hoverY.isAnimating()
 
-    const needsRedraw = lastDrawRef.current === -Infinity
-    if (paused && !interacting && !needsRedraw) return
+    // A paused field also draws the frame after the hover springs settle, so the glow fades out
+    // completely instead of freezing at its last faint step.
+    const settling = wasMovingRef.current && !moving
+    const needsRedraw = lastDrawRef.current === -Infinity || settling
+    if (paused && !interacting && !moving && !needsRedraw) return
     // Interaction redraws at display rate so the cursor and ring feel immediate.
     const interval = moving ? 0 : 1000 / fps
     if (!needsRedraw && time - lastDrawRef.current < interval) return
     const renderer = rendererRef.current
     const ctx = renderer ? null : canvas.getContext('2d')
     if (!renderer && !ctx) return
+    // Only a frame that actually draws uses up the settle redraw.
+    wasMovingRef.current = moving
 
     const elapsed = lastTimeRef.current === null ? 0 : Math.min(time - lastTimeRef.current, 100)
     lastTimeRef.current = time

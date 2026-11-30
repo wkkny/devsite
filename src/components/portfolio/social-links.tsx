@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import { Menu } from '@base-ui/react/menu'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { FaXTwitter } from 'react-icons/fa6'
 import { FiArrowUpRight, FiCheck, FiChevronDown, FiGithub, FiMail } from 'react-icons/fi'
 import { TbCopy } from 'react-icons/tb'
@@ -12,7 +12,7 @@ import { useEmailFeedback } from '@/components/portfolio/use-email-feedback'
 import { Tooltip, TooltipGroup } from '@/components/tooltip'
 import { portfolioOwner, socialLinks } from '@/data'
 import { EASE_OUT, SPRING_SWAP } from '@/lib/ease'
-import { useMediaQuery } from '@/lib/media'
+import { useMediaQuery, useReducedMotion } from '@/lib/media'
 
 const socialIcons = {
   x: FaXTwitter,

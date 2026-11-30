@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { motion, useReducedMotion } from 'motion/react'
+import { useRef, useState } from 'react'
+import { motion, useInView } from 'motion/react'
 import { FiArrowUpRight, FiGrid, FiList } from 'react-icons/fi'
 
 import { MaskReveal } from '@/components/mask-reveal'
@@ -8,8 +8,8 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { ProjectCard, type ProjectView } from '@/components/portfolio/project-card'
 import { portfolioOwner, projects } from '@/data'
 import { LAYOUT_SWAP } from '@/lib/ease'
-import { useMediaQuery } from '@/lib/media'
-import { revealFade, revealItem, revealRise, revealStagger, revealViewport } from '@/lib/reveal'
+import { useMediaQuery, useReducedMotion } from '@/lib/media'
+import { revealFade, revealItem, revealRise, revealStagger, revealStatic, revealViewport } from '@/lib/reveal'
 
 const desktopProjectsQuery = '(min-width: 768px)'
 
@@ -17,7 +17,7 @@ const desktopProjectsQuery = '(min-width: 768px)'
 const VIEW_ITEM = 'relative isolate hover:bg-muted/40 aria-pressed:bg-transparent data-[pressed]:bg-transparent data-[pressed]:hover:bg-transparent'
 
 // Slides to the chosen view on the same timing as the cards morphing below it.
-function ViewPill({ reducedMotion }: { reducedMotion: boolean | null }) {
+function ViewPill({ reducedMotion }: { reducedMotion: boolean }) {
   return (
     <motion.span
       layoutId="project-view-pill"
@@ -31,6 +31,8 @@ function ViewPill({ reducedMotion }: { reducedMotion: boolean | null }) {
 export function ProjectsSection() {
   const reducedMotion = useReducedMotion()
   const desktopProjects = useMediaQuery(desktopProjectsQuery)
+  const sectionRef = useRef<HTMLElement>(null)
+  const sectionInView = useInView(sectionRef, { ...revealViewport, amount: 0.15 })
   const [projectView, setProjectView] = useState<ProjectView>('grid')
   const [hasSwitchedView, setHasSwitchedView] = useState(false)
   // The list row under the pointer, which holds the shared hover highlight.
@@ -47,11 +49,11 @@ export function ProjectsSection() {
 
   return (
     <motion.section
+      ref={sectionRef}
       id="projects"
       aria-labelledby="projects-heading"
       initial="hidden"
-      whileInView="shown"
-      viewport={{ ...revealViewport, amount: 0.15 }}
+      animate={sectionInView ? 'shown' : 'hidden'}
     >
       <motion.div variants={reducedMotion ? revealFade : revealRise} className="mb-4 flex flex-wrap items-center justify-between gap-4">
         <h2 id="projects-heading" className="font-heading text-3xl leading-[1.05] tracking-[-0.01em] sm:text-4xl"><MaskReveal>Projects</MaskReveal></h2>
@@ -101,7 +103,7 @@ export function ProjectsSection() {
         className={visibleProjectView === 'grid' ? 'grid gap-5 md:grid-cols-2' : 'isolate flex flex-col'}
       >
         {projects.map((project, index) => (
-          <motion.div key={project.name} variants={reducedMotion ? undefined : revealItem} className={visibleProjectView === 'grid' ? 'h-full' : undefined}>
+          <motion.div key={project.name} variants={reducedMotion ? revealStatic : revealItem} className={visibleProjectView === 'grid' ? 'h-full' : undefined}>
             <ProjectCard
               project={project}
               view={visibleProjectView}

@@ -1,7 +1,8 @@
-import { motion, useReducedMotion } from 'motion/react'
+import { motion } from 'motion/react'
 
 import { portfolioOwner } from '@/data'
 import { LAYOUT_SWAP } from '@/lib/ease'
+import { useReducedMotion } from '@/lib/media'
 
 export function SiteFooter() {
   const reducedMotion = useReducedMotion()

@@ -188,3 +188,41 @@ test('production assets load and the page survives an optional banner chunk fail
   await page.getByRole('button', { name: 'Switch to dark mode' }).click()
   await expect(page.locator('html')).toHaveClass(/dark/)
 })
+
+test('with reduced motion the header banner still draws, and holds still', async ({ page }) => {
+  // The suite already runs with reduced motion; this keeps that explicit for the banner.
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await stubHomepageApis(page)
+  await page.goto('/')
+
+  const banner = page.locator('#profile canvas').first()
+  await expect(banner).toBeVisible()
+  await expect.poll(() => banner.evaluate((canvas: HTMLCanvasElement) => canvas.width)).toBeGreaterThan(1)
+
+  // Park the cursor off the banner so the only thing that could move it is the field itself.
+  await page.mouse.move(5, 990)
+
+  // It has painted: hiding the canvas changes what's on screen there.
+  const area = await banner.boundingBox()
+  const clip = area!
+  await expect.poll(async () => {
+    const shown = await page.screenshot({ clip })
+    await banner.evaluate((canvas: HTMLCanvasElement) => (canvas.style.visibility = 'hidden'))
+    const hidden = await page.screenshot({ clip })
+    await banner.evaluate((canvas: HTMLCanvasElement) => (canvas.style.visibility = ''))
+    return shown.equals(hidden)
+  }).toBe(false)
+
+  // The clearing behind the avatar is re-measured once the avatar lands (~0.9s), which redraws the
+  // field once. Wait for two matching frames, then require it to hold still.
+  let first = await banner.screenshot()
+  await expect.poll(async () => {
+    const next = await banner.screenshot()
+    const same = next.equals(first)
+    first = next
+    return same
+  }, { intervals: [400] }).toBe(true)
+  await page.waitForTimeout(1200)
+  const second = await banner.screenshot()
+  expect(second.equals(first)).toBe(true)
+})

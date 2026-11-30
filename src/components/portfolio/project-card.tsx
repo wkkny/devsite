@@ -1,10 +1,11 @@
 import type { PointerEvent } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { FiArrowUpRight } from 'react-icons/fi'
 import type { PortfolioProject } from '@/data'
 import { EASE_OUT, LAYOUT_SWAP } from '@/lib/ease'
+import { useReducedMotion } from '@/lib/media'
 import { cn } from '@/lib/utils'
 
 export type ProjectView = 'grid' | 'list'
