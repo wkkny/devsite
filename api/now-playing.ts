@@ -1,15 +1,16 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node"
 
 import { createNowPlayingService } from "./_now-playing-service.js"
-import { getLastfmPlayback } from "./_lastfm.js"
+import { getListenBrainzPlayback } from "./_listenbrainz.js"
 import { getNowPlayingStateStore } from "./_now-playing-store.js"
+import { withAlbumArt } from "./_spotify-album-art.js"
 
 const CACHE_CONTROL =
   "public, max-age=0, s-maxage=30, stale-while-revalidate=30"
 
 const getNowPlaying = createNowPlayingService({
   stateStore: getNowPlayingStateStore(),
-  getPlayback: getLastfmPlayback,
+  getPlayback: async () => withAlbumArt(await getListenBrainzPlayback()),
 })
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {

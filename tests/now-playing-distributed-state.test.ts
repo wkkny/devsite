@@ -2,7 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createNowPlayingService } from '../api/_now-playing-service'
 import { createUpstashNowPlayingStateStore } from '../api/_now-playing-shared-state'
-import { LastfmRequestError, LastfmTimeoutError } from '../api/_lastfm'
+import { ListenBrainzRequestError, ListenBrainzTimeoutError } from '../api/_listenbrainz'
 
 const track = { title: 'Runaway', artist: 'Kanye West', spotifyUrl: 'https://open.spotify.com/track/3DK6m7It6Pw857FcQftMds' }
 const playing = { status: 'playing' as const, track }
@@ -66,7 +66,7 @@ afterEach(() => {
 })
 
 describe('distributed now-playing state through the production Redis adapter', () => {
-  it.each([new LastfmTimeoutError(), new LastfmRequestError(500), new Error('network failure')])('shares upstream failure backoff across cold instances: %s', async (error) => {
+  it.each([new ListenBrainzTimeoutError(), new ListenBrainzRequestError(500), new Error('network failure')])('shares upstream failure backoff across cold instances: %s', async (error) => {
     redisTransport()
     const getPlayback = vi.fn().mockRejectedValue(error)
     const first = createNowPlayingService({ stateStore: createUpstashNowPlayingStateStore(), getPlayback })
@@ -86,7 +86,7 @@ describe('distributed now-playing state through the production Redis adapter', (
     redisTransport()
     const store = createUpstashNowPlayingStateStore()
     await store.writeSnapshot({ playback: playing, fetchedAt: Date.now() - 120_001 })
-    const getPlayback = vi.fn().mockRejectedValue(new LastfmTimeoutError())
+    const getPlayback = vi.fn().mockRejectedValue(new ListenBrainzTimeoutError())
     const first = createNowPlayingService({ stateStore: store, getPlayback })
     const second = createNowPlayingService({ stateStore: createUpstashNowPlayingStateStore(), getPlayback })
     const expected = { kind: 'playback', playback: { status: 'recent', track }, stale: true, retryAfterSeconds: 60 }
@@ -164,8 +164,7 @@ describe('production endpoint configuration', () => {
     const { fetch: redisFetch } = redisTransport()
     let upstreamCalls = 0
     vi.stubEnv('VERCEL_ENV', 'production')
-    vi.stubEnv('LASTFM_API_KEY', 'test-key')
-    vi.stubEnv('LASTFM_USERNAME', 'test-user')
+    vi.stubEnv('LISTENBRAINZ_USERNAME', 'test-user')
     vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       if (String(input) === 'https://redis.example.test') return redisFetch(input, init)
       upstreamCalls += 1

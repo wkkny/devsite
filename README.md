@@ -55,7 +55,7 @@ The Spotify status is optional. Without credentials, it is hidden. It reads your
 1. Create a Last.fm account. In **Settings → Applications**, connect Spotify so your plays are scrobbled.
 2. In **Settings → Privacy**, leave **Hide recent listening information** off. With it on, the API refuses to return your tracks.
 3. Create an API account at [last.fm/api/account/create](https://www.last.fm/api/account/create) and copy the API key.
-4. Copy `.env.example` to `.env`, fill in `LASTFM_API_KEY` and `LASTFM_USERNAME`, then set `VITE_SPOTIFY_USE_MOCK=false`.
+4. Copy `.env.example` to `.env`, fill in `LISTENBRAINZ_USERNAME`, then set `VITE_SPOTIFY_USE_MOCK=false`.
 5. Run `bun run dev:spotify` to use the `/api/now-playing` endpoint locally.
 
 The page checks for the current track about every two minutes while the tab is visible. The deployed endpoint stores the latest track, Last.fm's rate-limit cooldown, and a 60-second backoff after upstream failures in shared Redis state, so Vercel instances reuse the same result and honor the same `Retry-After` period. It keeps showing the last known track during errors and rate limits.
@@ -66,8 +66,9 @@ Last.fm doesn't return Spotify track IDs, so the link opens a Spotify search for
 
 | Variable | Required for | Description |
 | --- | --- | --- |
-| `LASTFM_API_KEY` | Live Spotify status | Last.fm API key. Server-side only. |
-| `LASTFM_USERNAME` | Live Spotify status | The Last.fm user whose scrobbles are shown. Server-side only. |
+| `LISTENBRAINZ_USERNAME` | Live Spotify status | The ListenBrainz user whose listens are shown. Must have a public profile. Server-side only. |
+| `SPOTIFY_CLIENT_ID` | Optional album art | Spotify app client ID, used to look up album covers. Server-side only. |
+| `SPOTIFY_CLIENT_SECRET` | Optional album art | Spotify app client secret. Server-side only. |
 | `UPSTASH_REDIS_REST_URL` | Deployed live Spotify status and visitor count | Explicit HTTPS REST URL for the shared Upstash Redis database. Set it together with `UPSTASH_REDIS_REST_TOKEN`. If you set only one of the two, Redis counts as unconfigured and the KV pair is not used. Leave both empty to use the Vercel Marketplace `KV_REST_API_URL` and `KV_REST_API_TOKEN` pair. Server-side only. |
 | `UPSTASH_REDIS_REST_TOKEN` | Deployed live Spotify status and visitor count | Explicit Upstash Redis REST token. Set it together with `UPSTASH_REDIS_REST_URL`, under the same rules. Server-side only. |
 | `VITE_SPOTIFY_USE_MOCK` | Local development | Leave as `true` to show the sample track. Set to `false` to request the local API. |
@@ -78,7 +79,7 @@ Vite exposes variables with the `VITE_` prefix to the browser. Keep the Last.fm 
 
 The app is set up for Vercel. Import the repository into Vercel, use `bun run build` as the build command, and use `dist` as the output directory. Vercel deploys `api/now-playing.ts` and `api/visitors.ts` as serverless functions alongside the site. Both need the Redis settings below.
 
-Before enabling live Spotify status or the visitor count, connect [Upstash Redis through the Vercel Marketplace](https://vercel.com/docs/marketplace-storage). The integration provides `KV_REST_API_URL` and `KV_REST_API_TOKEN` as a pair. If using the explicit `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` names instead, configure both; a partial explicit pair is not used. Then, for the Spotify status, add `LASTFM_API_KEY` and `LASTFM_USERNAME` to the same Vercel environments. These settings stay server-side. The rest of the portfolio works without them.
+Before enabling live Spotify status or the visitor count, connect [Upstash Redis through the Vercel Marketplace](https://vercel.com/docs/marketplace-storage). The integration provides `KV_REST_API_URL` and `KV_REST_API_TOKEN` as a pair. If using the explicit `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` names instead, configure both; a partial explicit pair is not used. Then, for the Spotify status, add `LISTENBRAINZ_USERNAME` to the same Vercel environments. These settings stay server-side. The rest of the portfolio works without them.
 
 On a static host without Vercel functions, the frontend can still build and deploy, but live Spotify status and the visitor count need server endpoints that implement `/api/now-playing` and `/api/visitors`.
 
