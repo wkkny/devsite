@@ -6,6 +6,7 @@ import { FiArrowUpRight, FiCheck, FiChevronDown, FiGithub, FiMail } from 'react-
 import { TbCopy } from 'react-icons/tb'
 
 import { BookCallButton } from '@/components/portfolio/book-call-button'
+import { ResumeButton } from '@/components/portfolio/resume-button'
 import { MailFlight } from '@/components/portfolio/mail-flight'
 import { mailApp, mailClients, type MailClient } from '@/components/portfolio/mail-clients'
 import { useEmailFeedback } from '@/components/portfolio/use-email-feedback'
@@ -326,6 +327,7 @@ export function SocialLinks() {
       </Menu.Portal>
       </Menu.Root>
       <BookCallButton />
+      <ResumeButton />
       </TooltipGroup>
       <span aria-live="polite" className="sr-only">
         {announcement}

@@ -12,9 +12,13 @@ export const portfolioOwner = {
   githubUrl: 'https://github.com/wkkny',
   githubRepositoriesUrl: 'https://github.com/wkkny?tab=repositories',
   xUrl: 'https://x.com/wkknyy',
+  linkedinUrl: 'https://www.linkedin.com/in/kritirajb',
   // Cal.com username/event slug for the Book a call modal.
   calLink: 'imkenny/know-me',
   visitorCounterUrl: '/api/visitors',
+  // Served from public/; the viewer renders it and offers it for download.
+  resumeUrl: '/Kritiraj-CV.pdf',
+  resumeFileName: 'Kritiraj-CV.pdf',
 } as const
 
 export const socialLinks = [
