@@ -95,6 +95,41 @@
   animation-delay: -0.8s;
 }
 
+/* Tech stack marquee: two identical sets, so moving the track by one set's width loops seamlessly. */
+.tech-marquee-track {
+  animation: tech-marquee 32s linear infinite;
+}
+
+.tech-marquee:hover .tech-marquee-track,
+.tech-marquee:focus-within .tech-marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes tech-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tech-marquee-track {
+    animation: none;
+    width: 100%;
+  }
+
+  .tech-marquee-set {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    width: 100%;
+    padding-right: 0;
+  }
+
+  .tech-marquee-set[aria-hidden='true'],
+  .tech-marquee-fade {
+    display: none;
+  }
+}
+
 @keyframes now-playing-bar {
   0%,
   100% {
