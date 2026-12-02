@@ -1,7 +1,7 @@
 import type { PointerEvent } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
+import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { FiArrowUpRight } from 'react-icons/fi'
 import type { PortfolioProject } from '@/data'
 import { EASE_OUT, LAYOUT_SWAP } from '@/lib/ease'
@@ -116,7 +116,8 @@ export function ProjectCard({ project, view, animateSwap, divided = false, highl
                   animate={reducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
                   exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.85 }}
                 >
-                  <Avatar size="lg" className="rounded-lg after:rounded-lg">
+                  <Avatar size="lg" className="rounded-lg after:hidden">
+                    {project.icon && <AvatarImage src={project.icon} alt="" className="rounded-lg" />}
                     <AvatarFallback className="rounded-lg bg-muted font-mono text-xs font-medium tracking-tight text-muted-foreground">
                       {project.mark}
                     </AvatarFallback>
@@ -150,25 +151,6 @@ export function ProjectCard({ project, view, animateSwap, divided = false, highl
           </AnimatePresence>
         </motion.div>
       </CardHeader>
-      <CardContent className={isList ? 'px-0' : 'flex flex-1 flex-col'}>
-        {/* The tags keep their identity across views: each pill slides to its new place in the reflow,
-            all together, so none trails behind the card. */}
-        <motion.ul
-          aria-label={`${project.name} technologies`}
-          className={isList ? 'flex flex-wrap gap-1.5' : 'flex flex-wrap gap-1.5 pt-4'}
-        >
-          {project.stack.map((item) => (
-            <motion.li
-              key={item}
-              layout="position"
-              transition={{ layout: layoutTransition }}
-              className="rounded-[5px] bg-muted px-1.5 py-0.5 type-label text-muted-foreground"
-            >
-              {item}
-            </motion.li>
-          ))}
-        </motion.ul>
-      </CardContent>
     </MotionCard>
   )
 }

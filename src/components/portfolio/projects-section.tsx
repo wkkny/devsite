@@ -58,15 +58,6 @@ export function ProjectsSection() {
       <motion.div variants={reducedMotion ? revealFade : revealRise} className="mb-4 flex flex-wrap items-center justify-between gap-4">
         <h2 id="projects-heading" className="font-heading text-3xl leading-[1.05] tracking-[-0.01em] sm:text-4xl"><MaskReveal>Featured Projects</MaskReveal></h2>
         <div className="flex flex-wrap items-center gap-3 sm:gap-6">
-          <a
-            className="animated-arrow-link inline-flex items-center gap-1 type-label text-muted-foreground"
-            href={portfolioOwner.githubRepositoriesUrl}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <span className="animated-arrow-link-label relative">All projects</span>
-            <FiArrowUpRight aria-hidden="true" className="animated-arrow-link-icon size-3" />
-          </a>
           {desktopProjects ? (
             <TooltipGroup side="top">
               {/* One label slides between the two buttons, like every other row of controls. */}
@@ -115,6 +106,17 @@ export function ProjectsSection() {
           </motion.div>
         ))}
       </motion.div>
+      <div className="mt-8 flex justify-center">
+        <a
+          className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 type-label text-foreground transition-colors duration-200 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          href={portfolioOwner.githubRepositoriesUrl}
+          target="_blank"
+          rel="noreferrer"
+        >
+          <span>All projects</span>
+          <FiArrowUpRight aria-hidden="true" className="size-3.5" />
+        </a>
+      </div>
     </motion.section>
   )
 }

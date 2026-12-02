@@ -462,6 +462,12 @@ a[href],
     background-color: var(--background);
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
   body {
     @apply bg-background text-foreground;
     min-width: 320px;
