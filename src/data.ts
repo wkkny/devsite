@@ -57,3 +57,15 @@ export const projects = [
 ] as const
 
 export type PortfolioProject = (typeof projects)[number]
+
+// Shown in the Tech stack marquee. Icons are referenced by their react-icons name in the component.
+export const techStack = [
+  { name: 'React', icon: 'SiReact', href: 'https://react.dev' },
+  { name: 'TypeScript', icon: 'SiTypescript', href: 'https://www.typescriptlang.org' },
+  { name: 'Electron', icon: 'SiElectron', href: 'https://www.electronjs.org' },
+  { name: 'Swift', icon: 'SiSwift', href: 'https://www.swift.org' },
+  { name: 'FastAPI', icon: 'SiFastapi', href: 'https://fastapi.tiangolo.com' },
+  { name: 'Ollama', icon: 'SiOllama', href: 'https://ollama.com' },
+  { name: 'Tailwind CSS', icon: 'SiTailwindcss', href: 'https://tailwindcss.com' },
+  { name: 'Vite', icon: 'SiVite', href: 'https://vite.dev' },
+] as const

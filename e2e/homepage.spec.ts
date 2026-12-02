@@ -42,7 +42,7 @@ test('homepage loads and its main controls work', async ({ page }) => {
     'href',
     'https://open.spotify.com/track/4u7EnebtmKWzUH433cf5Qv',
   )
-  await expect(page.getByRole('heading', { name: 'Projects' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Featured Projects' })).toBeVisible()
   const elegant = page.getByText('Elegant', { exact: true }).first()
   await elegant.scrollIntoViewIfNeeded()
   await expect(elegant).toBeVisible()

@@ -6,6 +6,7 @@ import { MaskReveal } from '@/components/mask-reveal'
 import { ProfileSection } from '@/components/portfolio/profile-section'
 import { ProjectsSection } from '@/components/portfolio/projects-section'
 import { SiteFooter } from '@/components/portfolio/site-footer'
+import { TechStackSection } from '@/components/portfolio/tech-stack-section'
 import { portfolioOwner } from '@/data'
 import { useReducedMotion } from '@/lib/media'
 import { revealFade, revealRise, revealViewport } from '@/lib/reveal'
@@ -22,6 +23,7 @@ function App() {
         <LayoutGroup>
           <main className="flex flex-col gap-14 pb-12 sm:gap-16 sm:pb-16">
             <ProfileSection />
+            <TechStackSection />
             <motion.section
               ref={activityRef}
               id="github-activity"
