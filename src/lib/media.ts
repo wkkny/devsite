@@ -2,6 +2,9 @@ import { useCallback, useSyncExternalStore } from 'react'
 
 export const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
 
+/** A phone: a touch screen narrower than Tailwind's `sm` breakpoint. The résumé viewer is too cramped to read here. Tablets and narrow desktop windows don't count. */
+export const PHONE_QUERY = '(max-width: 639px) and (pointer: coarse)'
+
 /** A one-off check, for code outside React or inside an event handler. Components should use `useReducedMotion()`. */
 export function prefersReducedMotion() {
   return window.matchMedia(REDUCED_MOTION_QUERY).matches
