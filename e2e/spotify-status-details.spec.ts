@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import { expect, test, type Page } from '@playwright/test'
 
-const coverUrl = 'https://lastfm.freetls.fastly.net/i/u/300x300/4d1a0d3b8c1e4f2a9b6c7d8e9f0a1b2c.jpg'
+const coverUrl = 'https://i.scdn.co/image/ab67616d00001e024d1a0d3b8c1e4f2a9b6c7d8e'
 const coverPath = fileURLToPath(new URL('../src/assets/profile-picture.webp', import.meta.url))
 const track = {
   title: 'Bohemian Rhapsody',

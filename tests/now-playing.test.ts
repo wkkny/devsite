@@ -3,30 +3,24 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { isNowPlayingResponse } from '../shared/now-playing'
 
-const LASTFM_API = 'https://ws.audioscrobbler.com/2.0/'
-const coverUrl = 'https://lastfm.freetls.fastly.net/i/u/300x300/4d1a0d3b8c1e4f2a9b6c7d8e9f0a1b2c.jpg'
+const LISTENBRAINZ_ORIGIN = 'https://api.listenbrainz.org'
+const USER_PATH = '/1/user/test-user/'
 
-const scrobble = {
-  name: '  Runaway  ',
-  artist: { mbid: '', '#text': ' Kanye West ' },
-  album: { mbid: '', '#text': 'My Beautiful Dark Twisted Fantasy' },
-  image: [
-    { size: 'small', '#text': 'https://lastfm.freetls.fastly.net/i/u/34s/4d1a0d3b8c1e4f2a9b6c7d8e9f0a1b2c.jpg' },
-    { size: 'medium', '#text': 'https://lastfm.freetls.fastly.net/i/u/64s/4d1a0d3b8c1e4f2a9b6c7d8e9f0a1b2c.jpg' },
-    { size: 'extralarge', '#text': coverUrl },
-  ],
-  url: 'https://www.last.fm/music/Kanye+West/_/Runaway',
+const metadata = {
+  artist_name: ' Kanye West ',
+  track_name: '  Runaway  ',
+  release_name: 'My Beautiful Dark Twisted Fantasy',
+  additional_info: {},
 }
 const playedAtSeconds = 1_762_400_000
-const nowPlayingScrobble = { ...scrobble, '@attr': { nowplaying: 'true' } }
-const playedScrobble = { ...scrobble, date: { uts: String(playedAtSeconds), '#text': '06 Nov 2025, 03:33' } }
+const playingListen = { track_metadata: metadata }
+const playedListen = { track_metadata: metadata, listened_at: playedAtSeconds }
 
 const expectedTrack = {
   title: 'Runaway',
   artist: 'Kanye West',
   spotifyUrl: 'https://open.spotify.com/search/Runaway%20Kanye%20West',
   album: 'My Beautiful Dark Twisted Fantasy',
-  imageUrl: coverUrl,
 }
 const expectedPlayedTrack = { ...expectedTrack, playedAt: playedAtSeconds * 1_000 }
 
@@ -37,8 +31,12 @@ function jsonResponse(body: unknown, status = 200, headers: Record<string, strin
   })
 }
 
-function recentTracks(track: unknown) {
-  return jsonResponse({ recenttracks: { track, '@attr': { user: 'test-user' } } })
+function playingNow(listens: unknown[]) {
+  return jsonResponse({ payload: { count: listens.length, listens, playing_now: true, user_id: 'test-user' } })
+}
+
+function listens(items: unknown[]) {
+  return jsonResponse({ payload: { count: items.length, listens: items, user_id: 'test-user', latest_listen_ts: 0 } })
 }
 
 function makeResponse() {
@@ -77,11 +75,15 @@ async function invoke(
   return response
 }
 
-function mockLastfmFetch(getResponse: () => Response | Promise<Response>) {
+// Routes ListenBrainz requests by endpoint: `playing-now` or `listens`.
+function mockListenBrainzFetch(route: (endpoint: string, url: URL) => Response | Promise<Response>) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
-    const url = String(input)
+    const url = new URL(String(input))
 
-    if (url.startsWith(`${LASTFM_API}?`)) return getResponse()
+    if (url.origin === LISTENBRAINZ_ORIGIN && url.pathname.startsWith(USER_PATH)) {
+      const endpoint = url.pathname.slice(USER_PATH.length)
+      return route(endpoint, url)
+    }
 
     throw new Error(`Unexpected fetch URL: ${url}`)
   })
@@ -92,16 +94,15 @@ function mockLastfmFetch(getResponse: () => Response | Promise<Response>) {
 
 describe('GET /api/now-playing', () => {
   beforeEach(() => {
-    vi.stubEnv('LASTFM_API_KEY', 'test-api-key')
-    vi.stubEnv('LASTFM_USERNAME', 'test-user')
+    vi.stubEnv('LISTENBRAINZ_USERNAME', 'test-user')
   })
 
   afterEach(() => {
     vi.restoreAllMocks()
   })
 
-  it('maps a now-playing scrobble into the public response shape', async () => {
-    const fetchMock = mockLastfmFetch(() => recentTracks([nowPlayingScrobble, playedScrobble]))
+  it('maps a playing-now listen into the public response shape', async () => {
+    const fetchMock = mockListenBrainzFetch(() => playingNow([playingListen]))
 
     const response = await invoke()
 
@@ -109,19 +110,13 @@ describe('GET /api/now-playing', () => {
     expect(response.body).toEqual({ status: 'playing', track: expectedTrack })
     expect(response.headers.get('cache-control')).toContain('s-maxage=30')
     expect(fetchMock).toHaveBeenCalledTimes(1)
-
-    const url = new URL(String(fetchMock.mock.calls[0][0]))
-    expect(Object.fromEntries(url.searchParams)).toEqual({
-      method: 'user.getrecenttracks',
-      user: 'test-user',
-      api_key: 'test-api-key',
-      format: 'json',
-      limit: '1',
-    })
+    expect(String(fetchMock.mock.calls[0][0])).toBe(`${LISTENBRAINZ_ORIGIN}${USER_PATH}playing-now`)
   })
 
-  it('returns the latest scrobble with its play time when nothing is playing', async () => {
-    mockLastfmFetch(() => recentTracks([playedScrobble]))
+  it('returns the latest listen with its play time when nothing is playing', async () => {
+    mockListenBrainzFetch((endpoint) =>
+      endpoint === 'playing-now' ? playingNow([]) : listens([playedListen]),
+    )
 
     const response = await invoke()
 
@@ -129,28 +124,23 @@ describe('GET /api/now-playing', () => {
     expect(response.body).toEqual({ status: 'recent', track: expectedPlayedTrack })
   })
 
-  it('accepts a single scrobble returned as an object instead of an array', async () => {
-    mockLastfmFetch(() => recentTracks(playedScrobble))
+  it('requests a small bounded number of recent listens', async () => {
+    const fetchMock = mockListenBrainzFetch((endpoint, url) =>
+      endpoint === 'playing-now' ? playingNow([]) : listens([playedListen]),
+    )
 
-    const response = await invoke()
+    await invoke()
 
-    expect(response.body).toEqual({ status: 'recent', track: expectedPlayedTrack })
+    const recentCall = fetchMock.mock.calls.map((call) => new URL(String(call[0])))
+      .find((url) => url.pathname.endsWith('/listens'))
+    expect(recentCall?.searchParams.get('count')).toBe('5')
   })
 
-  it('omits the placeholder cover and an empty album', async () => {
-    mockLastfmFetch(() =>
-      recentTracks([
-        {
-          ...playedScrobble,
-          album: { mbid: '', '#text': '' },
-          image: [
-            {
-              size: 'extralarge',
-              '#text': 'https://lastfm.freetls.fastly.net/i/u/300x300/2a96cbd8b46e442fc41c2b86b821562f.png',
-            },
-          ],
-        },
-      ]),
+  it('omits an empty album', async () => {
+    mockListenBrainzFetch((endpoint) =>
+      endpoint === 'playing-now'
+        ? playingNow([])
+        : listens([{ listened_at: playedAtSeconds, track_metadata: { ...metadata, release_name: '   ' } }]),
     )
 
     const response = await invoke()
@@ -166,13 +156,15 @@ describe('GET /api/now-playing', () => {
     })
   })
 
-  it('skips unmappable scrobbles to serve the most recent playable track', async () => {
-    mockLastfmFetch(() =>
-      recentTracks([
-        { ...scrobble, name: '   ', '@attr': { nowplaying: 'true' } },
-        { ...scrobble, date: { uts: 'not-a-timestamp' } },
-        playedScrobble,
-      ]),
+  it('skips unmappable listens to serve the most recent playable track', async () => {
+    mockListenBrainzFetch((endpoint) =>
+      endpoint === 'playing-now'
+        ? playingNow([])
+        : listens([
+            { track_metadata: { ...metadata, track_name: '   ' }, listened_at: playedAtSeconds },
+            { track_metadata: metadata, listened_at: 'not-a-timestamp' },
+            playedListen,
+          ]),
     )
 
     const response = await invoke()
@@ -181,7 +173,7 @@ describe('GET /api/now-playing', () => {
   })
 
   it('returns idle when there is no listening history', async () => {
-    mockLastfmFetch(() => recentTracks([]))
+    mockListenBrainzFetch((endpoint) => (endpoint === 'playing-now' ? playingNow([]) : listens([])))
 
     const response = await invoke()
 
@@ -193,36 +185,36 @@ describe('GET /api/now-playing', () => {
     let currentTime = Date.now()
     vi.spyOn(Date, 'now').mockImplementation(() => currentTime)
 
-    let tracks: unknown[] = [playedScrobble]
-    mockLastfmFetch(() => recentTracks(tracks))
+    let recent: unknown[] = [playedListen]
+    mockListenBrainzFetch((endpoint) => (endpoint === 'playing-now' ? playingNow([]) : listens(recent)))
 
     const first = await invoke()
     expect(first.body).toEqual({ status: 'recent', track: expectedPlayedTrack })
 
     currentTime += 2 * 60 * 1000 + 1
-    tracks = []
+    recent = []
 
     const second = await invoke('GET', {}, { resetModules: false })
     expect(second.statusCode).toBe(200)
     expect(second.body).toEqual({ status: 'recent', track: expectedPlayedTrack })
   })
 
-  it('serves the last played track and backs off when Last.fm is rate limited', async () => {
+  it('serves the last track and backs off when ListenBrainz is rate limited', async () => {
     let currentTime = Date.now()
     vi.spyOn(Date, 'now').mockImplementation(() => currentTime)
 
     let rateLimited = false
-    const fetchMock = mockLastfmFetch(() =>
+    const fetchMock = mockListenBrainzFetch(() =>
       rateLimited
-        ? jsonResponse({ error: 29, message: 'Rate limit exceeded' }, 429, { 'Retry-After': '30' })
-        : recentTracks([nowPlayingScrobble]),
+        ? jsonResponse({ code: 429, error: 'Rate limit exceeded' }, 429, { 'Retry-After': '30' })
+        : playingNow([playingListen]),
     )
 
     const first = await invoke()
     expect(first.statusCode).toBe(200)
     expect(first.body).toEqual({ status: 'playing', track: expectedTrack })
 
-    // Expire the shared playback snapshot so the next refresh reaches Last.fm.
+    // Expire the shared playback snapshot so the next refresh reaches ListenBrainz.
     currentTime += 2 * 60 * 1000 + 1
     rateLimited = true
     const second = await invoke('GET', {}, { resetModules: false })
@@ -232,7 +224,7 @@ describe('GET /api/now-playing', () => {
     expect(second.headers.get('cache-control')).toBe('no-store')
 
     // While the rate limit window is active, the cached track is served
-    // without contacting Last.fm again.
+    // without contacting ListenBrainz again.
     const callsAfterSecond = fetchMock.mock.calls.length
     const third = await invoke('GET', {}, { resetModules: false })
     expect(third.statusCode).toBe(200)
@@ -240,22 +232,9 @@ describe('GET /api/now-playing', () => {
     expect(fetchMock.mock.calls.length).toBe(callsAfterSecond)
   })
 
-  it('treats a rate-limit error code as a cooldown even with a 200 status', async () => {
-    mockLastfmFetch(() => jsonResponse({ error: 29, message: 'Rate limit exceeded' }))
-
-    const response = await invoke()
-
-    expect(response.statusCode).toBe(429)
-    expect(response.headers.get('retry-after')).toBe('60')
-  })
-
-  it.each([
-    [6, 'User not found'],
-    [10, 'Invalid API key'],
-    [17, 'Login: User required to be logged in'],
-  ])('reports Last.fm error %i as unavailable configuration', async (code, message) => {
+  it('reports an unknown user as unavailable configuration', async () => {
     const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {})
-    mockLastfmFetch(() => jsonResponse({ error: code, message }, 403))
+    mockListenBrainzFetch(() => jsonResponse({ code: 404, error: 'Not found' }, 404))
 
     const response = await invoke()
 
@@ -267,8 +246,8 @@ describe('GET /api/now-playing', () => {
     )
   })
 
-  it('reports missing credentials as unavailable without contacting Last.fm', async () => {
-    vi.stubEnv('LASTFM_API_KEY', '')
+  it('reports a missing username as unavailable without contacting ListenBrainz', async () => {
+    vi.stubEnv('LISTENBRAINZ_USERNAME', '')
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
 
@@ -280,7 +259,7 @@ describe('GET /api/now-playing', () => {
 
   it('coalesces concurrent requests into a single upstream fetch', async () => {
     const pending: Array<(response: Response) => void> = []
-    const fetchMock = mockLastfmFetch(() => {
+    const fetchMock = mockListenBrainzFetch(() => {
       const deferred = Promise.withResolvers<Response>()
       pending.push(deferred.resolve)
       return deferred.promise
@@ -305,7 +284,7 @@ describe('GET /api/now-playing', () => {
     await new Promise((resolve) => setTimeout(resolve, 10))
     expect(pending).toHaveLength(1)
 
-    pending[0](recentTracks([nowPlayingScrobble]))
+    pending[0](playingNow([playingListen]))
     const [firstResponse, secondResponse] = await Promise.all([first, second])
 
     expect(firstResponse.statusCode).toBe(200)
@@ -323,7 +302,7 @@ describe('GET /api/now-playing', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
-  it('rejects unsupported methods and unexpected query parameters without contacting Last.fm', async () => {
+  it('rejects unsupported methods and unexpected query parameters without contacting ListenBrainz', async () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
 
@@ -350,20 +329,24 @@ describe('isNowPlayingResponse', () => {
     ).toBe(true)
   })
 
-  it('accepts covers from both Last.fm image hosts', () => {
-    for (const host of ['lastfm.freetls.fastly.net', 'lastfm-img.freetls.fastly.net']) {
-      expect(
-        isNowPlayingResponse({
-          status: 'recent',
-          track: { ...track, imageUrl: `https://${host}/i/u/300x300/96b9e27b681c7bcc96d4bfdd2bd1c3c5.png` },
-        }),
-      ).toBe(true)
-    }
+  it('accepts Spotify album art', () => {
+    expect(
+      isNowPlayingResponse({
+        status: 'recent',
+        track: { ...track, imageUrl: 'https://i.scdn.co/image/ab67616d00001e02ff9ca10b55ce82ae553c8228' },
+      }),
+    ).toBe(true)
   })
 
   it('rejects covers from other hosts and invalid play times', () => {
     expect(
       isNowPlayingResponse({ status: 'recent', track: { ...track, imageUrl: 'https://example.com/cover.jpg' } }),
+    ).toBe(false)
+    expect(
+      isNowPlayingResponse({
+        status: 'recent',
+        track: { ...track, imageUrl: 'https://lastfm.freetls.fastly.net/i/u/300x300/96b9e27b681c7bcc96d4bfdd2bd1c3c5.png' },
+      }),
     ).toBe(false)
     expect(isNowPlayingResponse({ status: 'recent', track: { ...track, playedAt: -1 } })).toBe(false)
     expect(isNowPlayingResponse({ status: 'recent', track: { ...track, album: '' } })).toBe(false)

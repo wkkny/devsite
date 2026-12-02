@@ -1,9 +1,9 @@
 import type { NowPlayingResponse } from "../shared/now-playing.js"
 import {
-  LastfmConfigurationError,
-  LastfmRequestError,
-  LastfmTimeoutError,
-} from "./_lastfm.js"
+  ListenBrainzConfigurationError,
+  ListenBrainzRequestError,
+  ListenBrainzTimeoutError,
+} from "./_listenbrainz.js"
 import type {
   SharedNowPlayingState,
   NowPlayingStateStore,
@@ -150,7 +150,7 @@ export function createNowPlayingService({
 
       return playbackOutcome(playback)
     } catch (error) {
-      if (error instanceof LastfmRequestError && error.status === 429) {
+      if (error instanceof ListenBrainzRequestError && error.status === 429) {
         const retryAfter = Math.max(1, error.retryAfterSeconds ?? 60)
         let cooldownUntil = now() + retryAfter * 1_000
 
@@ -162,10 +162,7 @@ export function createNowPlayingService({
         }
 
         const retryAfterSeconds = remainingSeconds(cooldownUntil, now())
-        console.error("[spotify] upstream request rate limited", {
-          code: error.code,
-          retryAfterSeconds,
-        })
+        console.error("[spotify] upstream request rate limited", { retryAfterSeconds })
 
         const stalePlayback = asRecentPlayback(state)
         return stalePlayback
@@ -173,12 +170,11 @@ export function createNowPlayingService({
           : { kind: "rate-limited", retryAfterSeconds }
       }
 
-      const isTimeout = error instanceof LastfmTimeoutError
-      const isConfigurationError = error instanceof LastfmConfigurationError
+      const isTimeout = error instanceof ListenBrainzTimeoutError
+      const isConfigurationError = error instanceof ListenBrainzConfigurationError
       console.error("[spotify] now-playing request failed", {
         kind: isTimeout ? "timeout" : isConfigurationError ? "configuration" : "unexpected",
-        status: error instanceof LastfmRequestError ? error.status : undefined,
-        code: error instanceof LastfmRequestError ? error.code : undefined,
+        status: error instanceof ListenBrainzRequestError ? error.status : undefined,
       })
 
       let backoffUntil = now() + UPSTREAM_FAILURE_RETRY_SECONDS * 1_000
