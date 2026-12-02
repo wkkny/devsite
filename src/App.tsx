@@ -21,7 +21,7 @@ function App() {
       <div className="mx-auto w-full max-w-3xl px-6 sm:px-8">
         {/* Lets the footer glide along when the projects change height. */}
         <LayoutGroup>
-          <main className="flex flex-col gap-14 pb-12 sm:gap-16 sm:pb-16">
+          <main className="flex flex-col gap-14 pb-6 sm:gap-16 sm:pb-8">
             <ProfileSection />
             <TechStackSection />
             <motion.section
