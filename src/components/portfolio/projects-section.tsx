@@ -108,7 +108,7 @@ export function ProjectsSection() {
       </motion.div>
       <div className="mt-8 flex justify-center">
         <a
-          className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 type-label text-foreground transition-colors duration-200 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 type-label text-foreground transition-colors duration-200 hover:border-portfolio-blue hover:text-portfolio-blue focus-visible:border-portfolio-blue focus-visible:text-portfolio-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           href={portfolioOwner.githubRepositoriesUrl}
           target="_blank"
           rel="noreferrer"
