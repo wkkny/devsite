@@ -35,7 +35,7 @@ function TechLogos({ hidden = false }: { hidden?: boolean }) {
                 rel="noreferrer"
                 aria-label={hidden ? undefined : tech.name}
                 tabIndex={hidden ? -1 : undefined}
-                className="flex size-10 items-center justify-center rounded-md text-foreground transition-opacity duration-200 hover:opacity-50 focus-visible:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:size-12"
+                className="flex size-10 items-center justify-center rounded-md text-foreground transition-colors duration-200 hover:text-portfolio-blue focus-visible:text-portfolio-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:size-12"
               >
                 <Icon aria-hidden="true" className="size-full" />
               </a>

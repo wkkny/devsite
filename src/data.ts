@@ -1,4 +1,6 @@
 import profilePicture from '@/assets/profile-picture.webp'
+import celerIcon from '@/assets/celer-icon.svg'
+import elegantMark from '@/assets/elegant-mark.svg'
 
 export const portfolioOwner = {
   displayName: 'Kritiraj',
@@ -41,18 +43,20 @@ export const projects = [
   {
     name: 'Elegant',
     mark: 'EL',
+    icon: elegantMark,
     description:
       'A macOS menu-bar app that notices when you join an online call, offers to record it, and writes a local transcript and summary with citations. You can then ask questions about the meeting.',
     stack: ['Electron', 'React', 'TypeScript', 'Swift', 'WhisperKit', 'Ollama'],
     href: 'https://github.com/BrandNewDevs/Elegant',
   },
   {
-    name: 'WorkBench',
-    mark: 'WB',
+    name: 'Celer',
+    mark: 'CE',
+    icon: celerIcon,
     description:
-      'A local-first AI workbench for confidential industrial documents. The repo has a Windows desktop UI and an Ollama adapter. Its inspection workflow is still in progress.',
-    stack: ['Electron', 'React', 'TypeScript', 'FastAPI', 'Ollama'],
-    href: 'https://github.com/BrandNewDevs/WorkBench',
+      'An unofficial native macOS desktop client for WhatsApp. It links to your account as a device and stores your chats, history, and media locally on your Mac.',
+    stack: ['Rust', 'GPUI', 'WhatsApp'],
+    href: 'https://github.com/wkkny/celer',
   },
 ] as const
 
