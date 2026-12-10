@@ -5,7 +5,7 @@ with a year picker, legend, tooltip, keyboard navigation and range totals. Days 
 today show as disabled squares.
 
 ```tsx
-import { GitHubCalendar } from "@/components/github-calendar";
+import { GitHubCalendar } from "@/features/github-calendar";
 
 <GitHubCalendar username="octocat" />;
 ```
@@ -99,7 +99,7 @@ To use your own backend, pass a function that resolves to `{ date, count, level 
 where `level` runs from 0 to 4. It must reject on failure and stop when `signal` aborts.
 
 ```tsx
-import { GitHubCalendar, parseContributions } from "@/components/github-calendar";
+import { GitHubCalendar, parseContributions } from "@/features/github-calendar";
 
 <GitHubCalendar
   username="octocat"
@@ -116,7 +116,7 @@ import { GitHubCalendar, parseContributions } from "@/components/github-calendar
 `ContributionCalendar` is the grid underneath, for any metric you can count per day:
 
 ```tsx
-import { ContributionCalendar } from "@/components/github-calendar";
+import { ContributionCalendar } from "@/features/github-calendar";
 
 <ContributionCalendar
   days={[{ date: "2026-09-23", count: 4 }, { date: "2026-09-24", count: 1 }]}

@@ -17,7 +17,8 @@ Bun is the package manager (`packageManager` in `package.json`). Don't use `npm`
 - Owner details, projects, tech stack, and links live in `src/data.ts`. Edit them there, not in components.
 - Never give a server-side environment variable a `VITE_` prefix. Vite sends those to the browser. This covers `LISTENBRAINZ_USERNAME`, the Spotify credentials, and the Redis credentials.
 - Files in `api/` that start with `_` are shared helpers, not routes. `shared/` holds code used by both the app and the API.
-- `src/components/github-calendar/` is self-contained and copyable. Don't import the rest of the site into it.
+- `src/features/github-calendar/` is self-contained and copyable. Don't import the rest of the site into it.
+- Code in `src/features/<name>/` stays in that folder. `sections/` imports from `features/`, never the reverse. A feature imports only from `components/ui`, `lib/`, and `motion/`. The one exception is reading the theme with `useTheme`.
 - Tests that touch now-playing, GitHub, or the visitor count use mocked responses. Don't make them depend on real credentials or network access.
 
 ## Docs

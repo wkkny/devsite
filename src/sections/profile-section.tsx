@@ -2,19 +2,19 @@ import { lazy, Suspense, useState, type ComponentType } from 'react'
 import { motion } from 'motion/react'
 import { FiMapPin } from 'react-icons/fi'
 
-import { SpotifyStatus } from '@/components/spotify-status'
+import { SpotifyStatus } from '@/features/now-playing/spotify-status'
 import { Tooltip, TooltipGroup } from '@/components/tooltip'
-import { ThemeToggle } from '@/components/theme-toggle'
-import { useTheme } from '@/components/theme-context'
-import { ViewerCounter } from '@/components/viewer-counter'
-import { SocialLinks } from '@/components/portfolio/social-links'
+import { ThemeToggle } from '@/features/theme/theme-toggle'
+import { useTheme } from '@/features/theme/theme-context'
+import { ViewerCounter } from '@/features/visitors/viewer-counter'
+import { SocialLinks } from '@/sections/social-links'
 import { EASE_OUT } from '@/lib/ease'
 import { useReducedMotion } from '@/lib/media'
 import { portfolioOwner } from '@/data'
 
 // The banner chunk starts downloading as soon as this module runs, not at first render, so the
 // field is usually ready before the blade reaches it. Reduced motion gets it too, drawn still.
-const loadBanner = () => import('./profile-banner').catch(() => ({ default: () => null }))
+const loadBanner = () => import('@/features/banner/profile-banner').catch(() => ({ default: () => null }))
 const bannerChunk = typeof window !== 'undefined' ? loadBanner() : null
 const ProfileBanner = lazy<ComponentType>(() => bannerChunk ?? loadBanner())
 

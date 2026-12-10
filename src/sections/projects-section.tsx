@@ -4,12 +4,12 @@ import { FiArrowUpRight, FiGrid, FiList } from 'react-icons/fi'
 
 import { Tooltip, TooltipGroup } from '@/components/tooltip'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
-import { ProjectCard, type ProjectView } from '@/components/portfolio/project-card'
-import { SectionHeading } from '@/components/portfolio/section-heading'
+import { ProjectCard, type ProjectView } from '@/sections/project-card'
+import { SectionHeading } from '@/sections/section-heading'
 import { portfolioOwner, projects } from '@/data'
 import { LAYOUT_SWAP } from '@/lib/ease'
 import { useMediaQuery, useReducedMotion } from '@/lib/media'
-import { revealFade, revealItem, revealRise, revealStagger, revealStatic, revealViewport } from '@/lib/reveal'
+import { revealFade, revealItem, revealRise, revealStagger, revealStatic, revealViewport } from '@/motion/reveal'
 
 const desktopProjectsQuery = '(min-width: 768px)'
 

@@ -21,7 +21,7 @@ The source code and content for Kritiraj's portfolio, live at [wkkny.tech](https
 ## Features
 
 - **Projects and tech stack.** Project cards with grid and list views on desktop, and a scrolling tech stack marquee with links.
-- **GitHub activity.** A contribution calendar for each year from 2026, loaded from a public API. It opens on the current year and has a year picker, tooltips, and keyboard navigation. The calendar lives in `src/components/github-calendar/` and can be copied into other projects (see its [README](src/components/github-calendar/README.md)).
+- **GitHub activity.** A contribution calendar for each year from 2026, loaded from a public API. It opens on the current year and has a year picker, tooltips, and keyboard navigation. The calendar lives in `src/features/github-calendar/` and can be copied into other projects (see its [README](src/features/github-calendar/README.md)).
 - **Résumé viewer.** Renders `public/Kritiraj-CV.pdf` in a dialog with PDF.js, sharp at any screen width, with a download button.
 - **Book a call.** A Cal.com scheduler opens in a modal. Its script loads only when a visitor hovers, focuses, or touches the button, so it costs nothing on first load. The button is a real link, so it still works without JavaScript.
 - **Email picker.** Visitors choose Gmail, Outlook, or their default mail app, and the message opens with a prefilled recipient and subject.
@@ -127,7 +127,8 @@ On a static host without Vercel functions, the frontend still builds and deploys
 | `public/favicon.png`, `public/og.png` | Favicon and link preview image. |
 | `index.html` | Browser title, page description, favicon, and initial theme script. |
 | `src/App.tsx` | Page layout and section order. |
-| `src/components/portfolio/` | Profile, social links, project cards, résumé, booking, email, tech stack, and footer markup. |
+| `src/sections/` | Profile, social links, project cards, tech stack, and footer markup. |
+| `src/features/` | Self-contained features: theme, banner, now playing, visitor count, contact (email and booking), and résumé. |
 | `src/index.css` | Theme colors, global styles, font setup, and animation styles. |
 
 ## Project structure
@@ -139,10 +140,13 @@ public/                    Static files: résumé PDF, favicon, link preview ima
 shared/                    Types and data parsing shared by the app and API
 src/App.tsx                Page layout and section composition
 src/data.ts                Owner, social, project, and tech stack data
-src/components/            Page components, theme, motion, and UI primitives
-src/components/portfolio/  Profile, projects, résumé, booking, and footer sections
-src/components/github-calendar/  Self-contained calendar component with its own README
-src/lib/                   Shared utilities and interaction hooks
+src/sections/              Page sections: profile, projects, tech stack, footer
+src/features/              One folder per feature, with its components, logic, and helpers
+src/features/github-calendar/  Self-contained calendar component with its own README
+src/motion/                Reveal components and helpers
+src/components/ui/         shadcn/ui primitives
+src/components/tooltip.tsx The site-styled tooltip built on the shadcn one
+src/lib/                   Generic utilities shared across the app
 tests/                     Vitest unit tests
 ```
 

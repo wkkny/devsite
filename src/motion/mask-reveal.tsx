@@ -3,7 +3,7 @@ import { motion, useInView, type Variants } from 'motion/react'
 
 import { EASE_OUT } from '@/lib/ease'
 import { useReducedMotion } from '@/lib/media'
-import { heroHold } from '@/lib/reveal'
+import { heroHold } from '@/motion/reveal'
 
 // The delay is resolved when the reveal starts, so a heading reached by scrolling doesn't wait.
 // Both variants set y and opacity so flipping reduced motion before reveal snaps cleanly to the

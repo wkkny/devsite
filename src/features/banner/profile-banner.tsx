@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { DitherCanvas } from '@/components/dither-canvas'
-import { useTheme } from '@/components/theme-context'
+import { DitherCanvas } from '@/features/banner/dither-canvas'
+import { useTheme } from '@/features/theme/theme-context'
 import { sendDitherPulse } from '@/lib/dither-pulse'
 import { useReducedMotion } from '@/lib/media'
 

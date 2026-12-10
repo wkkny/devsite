@@ -1,4 +1,4 @@
-import type { SoundAsset } from "@/lib/sound-types";
+import type { SoundAsset } from "@/features/theme/sound-types";
 
 export const click8bitSound: SoundAsset = {
   name: "click-8bit",

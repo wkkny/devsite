@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { parseContributions } from '../src/components/github-calendar/data'
+import { parseContributions } from '../src/features/github-calendar/data'
 
 describe('parseContributions', () => {
   it('accepts a valid contribution response', () => {

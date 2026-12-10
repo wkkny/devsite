@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 
-import { ThemeContext, type Theme } from '@/components/theme-context'
-import { PixelReveal, type RevealColors } from '@/components/pixel-reveal'
-import { ThemeWave } from '@/components/theme-wave'
+import { ThemeContext, type Theme } from '@/features/theme/theme-context'
+import { PixelReveal, type RevealColors } from '@/features/theme/pixel-reveal'
+import { ThemeWave } from '@/features/theme/theme-wave'
 import { sendDitherPulse } from '@/lib/dither-pulse'
 import { prefersReducedMotion, REDUCED_MOTION_QUERY } from '@/lib/media'
-import { WAVE_DURATION, WAVE_EASE, waveRadius, type WaveClock, type WaveOrigin } from '@/lib/theme-wave'
+import { WAVE_DURATION, WAVE_EASE, waveRadius, type WaveClock, type WaveOrigin } from '@/features/theme/wave'
 
 // Matches --background in index.css, so the browser UI follows the site theme.
 const THEME_COLORS: Record<Theme, string> = { light: '#ffffff', dark: '#060606' }

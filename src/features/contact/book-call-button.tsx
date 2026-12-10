@@ -3,7 +3,7 @@ import { getCalApi } from '@calcom/embed-react'
 import { FiCalendar } from 'react-icons/fi'
 
 import { Tooltip } from '@/components/tooltip'
-import { useTheme } from '@/components/theme-context'
+import { useTheme } from '@/features/theme/theme-context'
 import { portfolioOwner } from '@/data'
 
 const NAMESPACE = 'book-call'

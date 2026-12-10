@@ -10,7 +10,7 @@ import {
   spotifySearchUrl,
   type NowPlayingResponse,
   type NowPlayingTrack,
-} from '../../shared/now-playing'
+} from '../../../shared/now-playing'
 
 const useMock = import.meta.env.DEV && import.meta.env.VITE_SPOTIFY_USE_MOCK !== 'false'
 const POLL_INTERVAL_MS = 120_000
