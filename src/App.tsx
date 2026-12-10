@@ -2,9 +2,9 @@ import { useRef } from 'react'
 import { LayoutGroup, motion, useInView } from 'motion/react'
 
 import { GitHubCalendar } from '@/components/github-calendar'
-import { MaskReveal } from '@/components/mask-reveal'
 import { ProfileSection } from '@/components/portfolio/profile-section'
 import { ProjectsSection } from '@/components/portfolio/projects-section'
+import { SectionHeading } from '@/components/portfolio/section-heading'
 import { SiteFooter } from '@/components/portfolio/site-footer'
 import { TechStackSection } from '@/components/portfolio/tech-stack-section'
 import { portfolioOwner } from '@/data'
@@ -33,7 +33,7 @@ function App() {
               animate={activityInView ? 'shown' : 'hidden'}
             >
               <GitHubCalendar
-                heading={<h2 id="activity-heading" className="font-heading text-3xl leading-[1.05] tracking-[-0.01em] sm:text-4xl"><MaskReveal>Activity</MaskReveal></h2>}
+                heading={<SectionHeading id="activity-heading">Activity</SectionHeading>}
                 username={portfolioOwner.githubUsername}
                 fromYear={2026}
                 color="var(--portfolio-blue)"

@@ -2,10 +2,10 @@ import { useRef, useState } from 'react'
 import { motion, useInView } from 'motion/react'
 import { FiArrowUpRight, FiGrid, FiList } from 'react-icons/fi'
 
-import { MaskReveal } from '@/components/mask-reveal'
 import { Tooltip, TooltipGroup } from '@/components/tooltip'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { ProjectCard, type ProjectView } from '@/components/portfolio/project-card'
+import { SectionHeading } from '@/components/portfolio/section-heading'
 import { portfolioOwner, projects } from '@/data'
 import { LAYOUT_SWAP } from '@/lib/ease'
 import { useMediaQuery, useReducedMotion } from '@/lib/media'
@@ -56,7 +56,7 @@ export function ProjectsSection() {
       animate={sectionInView ? 'shown' : 'hidden'}
     >
       <motion.div variants={reducedMotion ? revealFade : revealRise} className="mb-4 flex flex-wrap items-center justify-between gap-4">
-        <h2 id="projects-heading" className="font-heading text-3xl leading-[1.05] tracking-[-0.01em] sm:text-4xl"><MaskReveal>Featured Projects</MaskReveal></h2>
+        <SectionHeading id="projects-heading">Featured Projects</SectionHeading>
         <div className="flex flex-wrap items-center gap-3 sm:gap-6">
           {desktopProjects ? (
             <TooltipGroup side="top">
