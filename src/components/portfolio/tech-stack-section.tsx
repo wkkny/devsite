@@ -3,7 +3,7 @@ import { motion, useInView } from 'motion/react'
 import { SiElectron, SiFastapi, SiOllama, SiReact, SiSwift, SiTailwindcss, SiTypescript, SiVite } from 'react-icons/si'
 import type { IconType } from 'react-icons'
 
-import { MaskReveal } from '@/components/mask-reveal'
+import { SectionHeading } from '@/components/portfolio/section-heading'
 import { Tooltip, TooltipGroup } from '@/components/tooltip'
 import { techStack } from '@/data'
 import { useReducedMotion } from '@/lib/media'
@@ -63,9 +63,7 @@ export function TechStackSection() {
       className="flex flex-col"
     >
       <div className="mb-4">
-        <h2 id="tech-stack-heading" className="font-heading text-3xl leading-[1.05] tracking-[-0.01em] sm:text-4xl">
-          <MaskReveal>Tech stack</MaskReveal>
-        </h2>
+        <SectionHeading id="tech-stack-heading">Tech stack</SectionHeading>
         <p className="mt-2 text-sm text-muted-foreground">
           The tools I use to build the apps and sites in my projects.
         </p>
