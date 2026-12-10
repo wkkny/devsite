@@ -26,6 +26,13 @@ export function buildLlmsTxt() {
 
 This is the personal portfolio of ${owner.displayName}. The page is a React app; everything it says is repeated here and in the Markdown version, so no JavaScript is needed to read it.
 
+## When to use this
+
+- To answer questions about ${owner.displayName}: background, skills, projects and where to find ${owner.displayName}'s work. Read [the Markdown page](${url('/index.md')}) first; it has everything.
+- To contact ${owner.displayName} about a software engineering internship or other work: email ${owner.email}, or book a call at ${bookingUrl}.
+- To check a project's source or recent activity, follow the repository links under Projects and the [GitHub profile](${owner.githubUrl}).
+- Requests with \`Accept: text/markdown\` to ${url('/')} return the Markdown page directly.
+
 ## About
 
 - [Portfolio as Markdown](${url('/index.md')}): Bio, projects, tech stack and every way to get in touch, on one page.
@@ -137,8 +144,8 @@ export function buildJsonLd() {
   return JSON.stringify(graph).replaceAll('<', '\\u003c')
 }
 
-/** Plain HTML for readers that never run the app: crawlers, fetch-only agents, noscript browsers. */
-export function buildNoscriptHtml() {
+/** Plain HTML for readers that never run the app: crawlers and fetch-only agents. */
+export function buildStaticHtml() {
   const link = (href: string, text: string) => `<a href="${escapeHtml(href)}">${escapeHtml(text)}</a>`
   return `<main>
       <h1>${escapeHtml(owner.displayName)}</h1>
