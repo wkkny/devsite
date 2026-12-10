@@ -3,6 +3,13 @@
     "entrypoint": "proxy.ts",
     "matcher": ["/"]
   },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "header", "key": "accept", "value": "(.*)text/markdown(.*)" }],
+      "destination": "/api/not-found"
+    }
+  ],
   "headers": [
     {
       "source": "/",

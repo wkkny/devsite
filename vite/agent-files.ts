@@ -5,7 +5,7 @@ import {
   buildIndexMarkdown,
   buildJsonLd,
   buildLlmsTxt,
-  buildNoscriptHtml,
+  buildStaticHtml,
   buildRobotsTxt,
   buildSitemapXml,
 } from './agent-content.ts'
@@ -19,8 +19,10 @@ const files = {
 
 /**
  * Makes the site readable without running the app. It writes llms.txt, index.md, robots.txt and
- * sitemap.xml from src/data.ts, and adds structured data, alternate links and a <noscript> copy of the
- * content to index.html. The dev server serves the same files.
+ * sitemap.xml from src/data.ts, and adds structured data, alternate links and a static copy of the
+ * content to index.html. The copy sits inside #root, hidden, because crawlers skip <noscript>. React
+ * replaces it when the app mounts, and a <noscript> style reveals it for visitors without JavaScript.
+ * The dev server serves the same files.
  */
 export function agentFiles(): Plugin {
   return {
@@ -41,17 +43,20 @@ export function agentFiles(): Plugin {
     },
     transformIndexHtml: {
       order: 'post',
-      handler: () => [
-        { tag: 'link', attrs: { rel: 'canonical', href: `${portfolioOwner.siteUrl}/` }, injectTo: 'head' },
-        {
-          tag: 'link',
-          attrs: { rel: 'alternate', type: 'text/markdown', href: '/index.md', title: 'Portfolio as Markdown' },
-          injectTo: 'head',
-        },
-        { tag: 'link', attrs: { rel: 'alternate', type: 'text/plain', href: '/llms.txt', title: 'llms.txt' }, injectTo: 'head' },
-        { tag: 'script', attrs: { type: 'application/ld+json' }, children: buildJsonLd(), injectTo: 'head' },
-        { tag: 'noscript', children: buildNoscriptHtml(), injectTo: 'body-prepend' },
-      ],
+      handler: (html) => ({
+        html: html.replace('<div id="root"></div>', `<div id="root"><div hidden>${buildStaticHtml()}</div></div>`),
+        tags: [
+          { tag: 'link', attrs: { rel: 'canonical', href: `${portfolioOwner.siteUrl}/` }, injectTo: 'head' },
+          {
+            tag: 'link',
+            attrs: { rel: 'alternate', type: 'text/markdown', href: '/index.md', title: 'Portfolio as Markdown' },
+            injectTo: 'head',
+          },
+          { tag: 'link', attrs: { rel: 'alternate', type: 'text/plain', href: '/llms.txt', title: 'llms.txt' }, injectTo: 'head' },
+          { tag: 'script', attrs: { type: 'application/ld+json' }, children: buildJsonLd(), injectTo: 'head' },
+          { tag: 'noscript', children: '<style>#root > [hidden] { display: block !important; }</style>', injectTo: 'head' },
+        ],
+      }),
     },
   }
 }
