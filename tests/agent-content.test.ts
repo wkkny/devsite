@@ -5,7 +5,7 @@ import {
   buildIndexMarkdown,
   buildJsonLd,
   buildLlmsTxt,
-  buildNoscriptHtml,
+  buildStaticHtml,
   buildRobotsTxt,
   buildSitemapXml,
 } from '../vite/agent-content'
@@ -37,11 +37,15 @@ describe('agent-facing content', () => {
     expect(person.sameAs).toContain(portfolioOwner.githubUrl)
   })
 
-  it('the noscript copy escapes markup and links to the Markdown version', () => {
-    const html = buildNoscriptHtml()
+  it('the static HTML copy escapes markup and links to the Markdown version', () => {
+    const html = buildStaticHtml()
     expect(html).toContain(`<h1>${portfolioOwner.displayName}</h1>`)
     expect(html).toContain('href="https://www.wkkny.tech/index.md"')
     expect(html).not.toMatch(/<(?!\/?(main|h[123]|p|ul|li|a)\b)/)
+  })
+
+  it('llms.txt tells agents when to use the site', () => {
+    expect(buildLlmsTxt()).toContain('## When to use this')
   })
 
   it('robots.txt allows crawling and points at the sitemap; the sitemap lists the agent files', () => {
