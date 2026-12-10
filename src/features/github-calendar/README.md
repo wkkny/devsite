@@ -15,6 +15,7 @@ import { GitHubCalendar } from "@/features/github-calendar";
 Copy this whole folder. It imports nothing from the rest of this site, and needs only:
 
 - React 19 and `react-dom`
+- [`torph`](https://torph.dev), which morphs the tooltip text
 - Tailwind CSS v4 with the shadcn/ui colour tokens: `background`, `foreground`, `muted`,
   `muted-foreground`, `border`, `input`, `ring` and `primary`, plus `--radius-md` and
   `--font-mono`
@@ -65,6 +66,7 @@ Add them to your global stylesheet:
 | `unit` | contribution / contributions | Noun after each count: a string, or `{ one, other }` |
 | `showYearPicker` | `"auto"` | `"auto"` shows it only when there is more than one year |
 | `showLegend` | `true` | Date range and the less/more scale under the grid |
+| `showTotal` | `true` | The year's total beside the picker, such as "1,234 contributions in 2025" |
 | `heading` | — | Content at the start of the row above the grid, beside the year picker |
 | `showProfileLink` | `true` | A link to the GitHub profile above the calendar |
 | `lazy` | `true` | Wait until the calendar is within 200px of the viewport before fetching |

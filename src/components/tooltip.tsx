@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, type ReactElement, type ReactNode } from 'react'
 import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip'
+import { TextMorph } from 'torph/react'
 import { cn } from '@/lib/utils'
 
 import { Tooltip as TooltipRoot, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -13,6 +14,12 @@ const SITE_TOOLTIP = cn(
   'data-closed:data-[side=top]:slide-out-to-bottom-1 data-closed:data-[side=bottom]:slide-out-to-top-1',
   'blur-in-[3px] blur-out-[2px] motion-reduce:animate-none!',
 )
+
+// Strings morph letter by letter when the label changes under an open tooltip; anything else renders as is.
+function Label({ children }: { children: ReactNode }) {
+  if (typeof children !== 'string') return <>{children}</>
+  return <TextMorph className="whitespace-nowrap">{children}</TextMorph>
+}
 
 type Side = 'top' | 'right' | 'bottom' | 'left'
 
@@ -44,9 +51,7 @@ export function TooltipGroup({ children, side = 'top', gap = 8 }: { children: Re
                   'data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
                 )}
               >
-                <TooltipPrimitive.Viewport className="relative whitespace-nowrap [&>[data-previous]]:absolute [&>[data-previous]]:inset-0 [&>[data-previous]]:flex [&>[data-previous]]:items-center [&>*]:transition-opacity [&>*]:duration-120 [&>[data-previous]]:opacity-0 motion-reduce:[&>*]:transition-none">
-                  {payload}
-                </TooltipPrimitive.Viewport>
+                <Label>{payload}</Label>
               </TooltipPrimitive.Popup>
             </TooltipPrimitive.Positioner>
           </TooltipPrimitive.Portal>
@@ -79,7 +84,7 @@ export function Tooltip({ content, children, side = 'top', gap = 8, disabled, cl
       <TooltipTrigger render={children} />
       {/* The last child of shadcn's popup is its arrow, which the site's style leaves out. */}
       <TooltipContent side={side} sideOffset={gap} className={cn(SITE_TOOLTIP, '[&>:last-child]:hidden', className)}>
-        {content}
+        <Label>{content}</Label>
       </TooltipContent>
     </TooltipRoot>
   )

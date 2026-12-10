@@ -2,6 +2,16 @@
 
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { TextMorph } from "torph/react";
+
+/** One run of tooltip text. It morphs in place as the hovered square or range changes. */
+export function TipText({ children, className }: { children: string; className?: string }) {
+  return (
+    <TextMorph as="span" className={className}>
+      {children}
+    </TextMorph>
+  );
+}
 
 /** Space between the tooltip and its square, and between the tooltip and the viewport edge. */
 const OFFSET = 8;
