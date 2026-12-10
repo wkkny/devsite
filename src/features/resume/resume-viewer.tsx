@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Dialog } from '@base-ui/react/dialog'
 import { FiArrowUpRight, FiDownload, FiX } from 'react-icons/fi'
 
-import { loadResume } from '@/components/portfolio/resume-pdf'
+import { loadResume } from '@/features/resume/resume-pdf'
 import { portfolioOwner } from '@/data'
 
 const ACTION =

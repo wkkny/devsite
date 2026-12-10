@@ -1,4 +1,4 @@
-import { MaskReveal } from '@/components/mask-reveal'
+import { MaskReveal } from '@/motion/mask-reveal'
 import { cn } from '@/lib/utils'
 
 type SectionHeadingProps = {

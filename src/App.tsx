@@ -1,15 +1,15 @@
 import { useRef } from 'react'
 import { LayoutGroup, motion, useInView } from 'motion/react'
 
-import { GitHubCalendar } from '@/components/github-calendar'
-import { ProfileSection } from '@/components/portfolio/profile-section'
-import { ProjectsSection } from '@/components/portfolio/projects-section'
-import { SectionHeading } from '@/components/portfolio/section-heading'
-import { SiteFooter } from '@/components/portfolio/site-footer'
-import { TechStackSection } from '@/components/portfolio/tech-stack-section'
+import { GitHubCalendar } from '@/features/github-calendar'
+import { ProfileSection } from '@/sections/profile-section'
+import { ProjectsSection } from '@/sections/projects-section'
+import { SectionHeading } from '@/sections/section-heading'
+import { SiteFooter } from '@/sections/site-footer'
+import { TechStackSection } from '@/sections/tech-stack-section'
 import { portfolioOwner } from '@/data'
 import { useReducedMotion } from '@/lib/media'
-import { revealFade, revealRise, revealViewport } from '@/lib/reveal'
+import { revealFade, revealRise, revealViewport } from '@/motion/reveal'
 
 function App() {
   const reducedMotion = useReducedMotion()

@@ -3,11 +3,11 @@ import { motion, useInView } from 'motion/react'
 import { SiElectron, SiFastapi, SiOllama, SiReact, SiSwift, SiTailwindcss, SiTypescript, SiVite } from 'react-icons/si'
 import type { IconType } from 'react-icons'
 
-import { SectionHeading } from '@/components/portfolio/section-heading'
+import { SectionHeading } from '@/sections/section-heading'
 import { Tooltip, TooltipGroup } from '@/components/tooltip'
 import { techStack } from '@/data'
 import { useReducedMotion } from '@/lib/media'
-import { revealFade, revealRise, revealViewport } from '@/lib/reveal'
+import { revealFade, revealRise, revealViewport } from '@/motion/reveal'
 
 // Keys match the `icon` names in techStack (data.ts).
 const icons: Record<(typeof techStack)[number]['icon'], IconType> = {

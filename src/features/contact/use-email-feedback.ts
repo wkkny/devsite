@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-import type { MailClient } from '@/components/portfolio/mail-clients'
+import type { MailClient } from '@/features/contact/mail-clients'
 
 export type Feedback =
   | { kind: 'idle' }

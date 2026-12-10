@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildCalendar, levelFromCount, moveFocus, rangeTotal } from '../src/components/github-calendar/model'
+import { buildCalendar, levelFromCount, moveFocus, rangeTotal } from '../src/features/github-calendar/model'
 
 const utc = (iso: string) => new Date(`${iso}T00:00:00Z`)
 

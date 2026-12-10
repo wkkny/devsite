@@ -1,12 +1,12 @@
 import { lazy, Suspense, useState, type MouseEvent } from 'react'
 import { FiDownload, FiFileText } from 'react-icons/fi'
 
-import { loadResume } from '@/components/portfolio/resume-pdf'
+import { loadResume } from '@/features/resume/resume-pdf'
 import { Tooltip } from '@/components/tooltip'
 import { portfolioOwner } from '@/data'
 import { PHONE_QUERY, useMediaQuery } from '@/lib/media'
 
-const loadViewer = () => import('@/components/portfolio/resume-viewer')
+const loadViewer = () => import('@/features/resume/resume-viewer')
 const ResumeViewer = lazy(loadViewer)
 
 /**

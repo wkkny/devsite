@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ComponentProps } from 'react'
 import { useAnimationFrame, useSpring } from 'motion/react'
 
-import { createDitherRenderer, type DitherRenderer } from '@/lib/dither-gl'
+import { createDitherRenderer, type DitherRenderer } from '@/features/banner/dither-gl'
 import { DITHER_PULSE_EVENT, type DitherPulse } from '@/lib/dither-pulse'
 import { prefersReducedMotion } from '@/lib/media'
 import { cn } from '@/lib/utils'

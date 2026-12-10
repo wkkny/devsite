@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef } from 'react'
 
-import type { RevealColors } from '@/components/pixel-reveal'
-import { bayer4 } from '@/lib/bayer'
+import type { RevealColors } from '@/features/theme/pixel-reveal'
+import { bayer4 } from '@/features/theme/bayer'
 import { cubicBezier } from '@/lib/ease'
-import { WAVE_BAND as BAND, WAVE_DURATION, WAVE_EASE, waveRadius, type WaveClock, type WaveOrigin } from '@/lib/theme-wave'
+import { WAVE_BAND as BAND, WAVE_DURATION, WAVE_EASE, waveRadius, type WaveClock, type WaveOrigin } from '@/features/theme/wave'
 
 // Three banner cells wide, so the fringe sits on the same grid as the dither it passes over.
 const CELL = 12
