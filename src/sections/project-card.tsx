@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { FiArrowUpRight } from 'react-icons/fi'
+import { projectIcons } from '@/assets'
 import type { PortfolioProject } from '@/data'
 import { EASE_OUT, LAYOUT_SWAP } from '@/lib/ease'
 import { useReducedMotion } from '@/lib/media'
@@ -117,7 +118,7 @@ export function ProjectCard({ project, view, animateSwap, divided = false, highl
                   exit={reducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.85 }}
                 >
                   <Avatar size="lg" className="rounded-lg after:hidden">
-                    {project.icon && <AvatarImage src={project.icon} alt="" className="rounded-lg" />}
+                    {projectIcons[project.name] && <AvatarImage src={projectIcons[project.name]} alt="" className="rounded-lg" />}
                     <AvatarFallback className="rounded-lg bg-muted font-mono text-xs font-medium tracking-tight text-muted-foreground">
                       {project.mark}
                     </AvatarFallback>

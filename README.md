@@ -11,6 +11,7 @@ The source code and content for Kritiraj's portfolio, live at [wkkny.tech](https
 - [Configuration](#configuration)
 - [Now playing setup](#now-playing-setup)
 - [How now playing works](#how-now-playing-works)
+- [Agent-readable content](#agent-readable-content)
 - [Deployment](#deployment)
 - [Customize the portfolio](#customize-the-portfolio)
 - [Project structure](#project-structure)
@@ -27,6 +28,7 @@ The source code and content for Kritiraj's portfolio, live at [wkkny.tech](https
 - **Email picker.** Visitors choose Gmail, Outlook, or their default mail app, and the message opens with a prefilled recipient and subject.
 - **Now playing.** An optional status showing the current or most recently played track, read from [ListenBrainz](https://listenbrainz.org). It shows a live indicator while playing and how long ago the last track played, and it keeps the last track visible when nothing is playing or a request fails. With Spotify credentials, it also shows album art.
 - **Visitor count.** Backed by a Vercel function and Upstash Redis.
+- **Agent-friendly.** The page is client-rendered, so the build also writes `llms.txt`, an `index.md` copy of the whole page, `robots.txt`, `sitemap.xml`, schema.org JSON-LD, and a `<noscript>` copy of the content. All of it is generated from `src/data.ts` (see [Agent-readable content](#agent-readable-content)).
 - **Polish.** Light and dark themes (the choice is saved in the browser), a canvas-drawn dithered banner, reduced-motion support, and touch-friendly controls.
 
 Built with React 19, TypeScript, Vite 8, Tailwind CSS 4, shadcn/ui on Base UI, Motion for React, PDF.js, and the Cal.com embed. The API runs on Vercel functions with Upstash Redis. Bun runs the scripts, Vitest and Playwright run the tests, and Oxlint lints.
@@ -108,6 +110,21 @@ During errors and rate limits, the endpoint keeps returning the last known track
 - A track shows as "playing" only if your scrobbler reports it.
 - Spotify's API reports completed listens late, so imported plays can take several minutes to appear. The status may show your previous track in the meantime.
 - Redis is required on Vercel production and preview deployments. Without it, the endpoint returns an error and the status stays unavailable. Local runs such as `bun run dev:spotify` fall back to in-memory state.
+
+## Agent-readable content
+
+The page is a React app, so a reader that doesn't run JavaScript would otherwise see an empty `<div id="root">`. `vite/agent-files.ts` fixes that at build time, and `vite/agent-content.ts` builds everything from `src/data.ts`, so edit your details there and nothing drifts.
+
+| Output | Purpose |
+| --- | --- |
+| `/llms.txt` | Index for LLMs in the [llmstxt.org](https://llmstxt.org) format. |
+| `/index.md` | The whole page as Markdown. `vercel.json` also serves it at `/` when the request sends `Accept: text/markdown`. |
+| `/robots.txt`, `/sitemap.xml` | Crawling rules and the list of agent-readable files. `/api/` is disallowed. |
+| JSON-LD in `index.html` | schema.org `Person` and `ProfilePage`, including the projects. |
+| `<noscript>` in `index.html` | Plain HTML copy of the content for fetch-only agents. |
+| `Link` headers, `rel="alternate"` | Point agents at `/llms.txt` and `/index.md` from `/`. |
+
+`bun run dev` serves the same files, and `tests/agent-content.test.ts` covers them. The site URL comes from `siteUrl` in `src/data.ts`.
 
 ## Deployment
 

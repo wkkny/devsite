@@ -1,14 +1,13 @@
-import profilePicture from '@/assets/profile-picture.webp'
-import celerIcon from '@/assets/celer-icon.svg'
-import elegantMark from '@/assets/elegant-mark.svg'
+// Keep this file free of asset imports: the build reads it from Node to generate llms.txt, index.md,
+// the sitemap and the structured data (see vite/agent-files.ts). Images live in src/assets/index.ts.
 
 export const portfolioOwner = {
+  siteUrl: 'https://www.wkkny.tech',
   displayName: 'Kritiraj',
   role: 'Software Engineer',
   bio: "I design and build simple web interfaces that feel satisfying to use. I care about the details in how they look and respond, as well as usability, speed, and accessibility. I'm looking for a software engineering internship.",
   email: 'kritiraj.tech@gmail.com',
   location: 'New Delhi',
-  profilePicture,
   profilePictureAlt: "Kritiraj's profile picture",
   githubUsername: 'wkkny',
   githubUrl: 'https://github.com/wkkny',
@@ -43,7 +42,6 @@ export const projects = [
   {
     name: 'Elegant',
     mark: 'EL',
-    icon: elegantMark,
     description:
       'A macOS menu-bar app that notices when you join an online call, offers to record it, and writes a local transcript and summary with citations. You can then ask questions about the meeting.',
     stack: ['Electron', 'React', 'TypeScript', 'Swift', 'WhisperKit', 'Ollama'],
@@ -52,7 +50,6 @@ export const projects = [
   {
     name: 'Celer',
     mark: 'CE',
-    icon: celerIcon,
     description:
       'An unofficial native macOS desktop client for WhatsApp. It links to your account as a device and stores your chats, history, and media locally on your Mac.',
     stack: ['Rust', 'GPUI', 'WhatsApp'],
