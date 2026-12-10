@@ -1,24 +1,35 @@
-# Kritiraj's portfolio
+<p align="center">
+  <img src="src/assets/profile-picture.webp" alt="Kritiraj's profile picture" width="96" height="96">
+</p>
 
-This repository contains the source code and content for Kritiraj's portfolio. The site is a responsive React app with a project list, GitHub contribution calendar, theme switcher, visitor count, and an optional live Spotify status.
+<h1 align="center">Kritiraj's portfolio</h1>
+
+The source code and content for Kritiraj's portfolio, live at [wkkny.tech](https://www.wkkny.tech). It is a responsive React single-page site with projects, a GitHub contribution calendar, a résumé viewer, call booking, a visitor count, and an optional live "now playing" status.
+
+- [Features](#features)
+- [Getting started](#getting-started)
+- [Configuration](#configuration)
+- [Now playing setup](#now-playing-setup)
+- [How now playing works](#how-now-playing-works)
+- [Deployment](#deployment)
+- [Customize the portfolio](#customize-the-portfolio)
+- [Project structure](#project-structure)
+- [External services and privacy](#external-services-and-privacy)
+- [Contributing](#contributing)
+- [License](#license)
 
 ## Features
 
-- Light and dark themes, with the selected theme saved in the browser.
-- Responsive layout, touch-friendly controls, and reduced-motion support.
-- Project cards with grid and list views on desktop.
-- GitHub contribution activity for each calendar year from 2026, loaded from a public API. It opens on the current year, January to December.
-- Optional Spotify status for the current track or the most recently played track, read from Last.fm scrobbles. It shows a live indicator while playing and how long ago the last track played, and its tooltip shows the album cover and name. The last played track stays visible even when nothing is playing or requests fail.
-- A visitor count backed by a Vercel function and Upstash Redis. `bun run dev` proxies `/api/visitors` to the production site (see `vite.config.ts`) and only reads the count.
+- **Projects and tech stack.** Project cards with grid and list views on desktop, and a scrolling tech stack marquee with links.
+- **GitHub activity.** A contribution calendar for each year from 2026, loaded from a public API. It opens on the current year and has a year picker, tooltips, and keyboard navigation. The calendar lives in `src/components/github-calendar/` and can be copied into other projects (see its [README](src/components/github-calendar/README.md)).
+- **Résumé viewer.** Renders `public/Kritiraj-CV.pdf` in a dialog with PDF.js, sharp at any screen width, with a download button.
+- **Book a call.** A Cal.com scheduler opens in a modal. Its script loads only when a visitor hovers, focuses, or touches the button, so it costs nothing on first load. The button is a real link, so it still works without JavaScript.
+- **Email picker.** Visitors choose Gmail, Outlook, or their default mail app, and the message opens with a prefilled recipient and subject.
+- **Now playing.** An optional status showing the current or most recently played track, read from [ListenBrainz](https://listenbrainz.org). It shows a live indicator while playing and how long ago the last track played, and it keeps the last track visible when nothing is playing or a request fails. With Spotify credentials, it also shows album art.
+- **Visitor count.** Backed by a Vercel function and Upstash Redis.
+- **Polish.** Light and dark themes (the choice is saved in the browser), a canvas-drawn dithered banner, reduced-motion support, and touch-friendly controls.
 
-## Tech stack
-
-- React 19 and TypeScript
-- Vite 8
-- Tailwind CSS 4 and shadcn/ui components built on Base UI
-- Motion for React, a canvas-drawn dithered banner, and Geist Variable
-- Bun for package management and scripts
-- Vitest for unit tests, Playwright for browser tests, and Oxlint for linting
+Built with React 19, TypeScript, Vite 8, Tailwind CSS 4, shadcn/ui on Base UI, Motion for React, PDF.js, and the Cal.com embed. The API runs on Vercel functions with Upstash Redis. Bun runs the scripts, Vitest and Playwright run the tests, and Oxlint lints.
 
 ## Getting started
 
@@ -31,14 +42,14 @@ bun install
 bun run dev
 ```
 
-Open the local URL printed by Vite. The default development server shows sample Spotify playback and does not need Last.fm credentials.
+Open the local URL printed by Vite. The default dev server shows a sample track and needs no credentials. It also proxies `/api/visitors` to the production site (see `vite.config.ts`), so the visitor count is real but local visits never increment it.
 
-## Commands
+### Commands
 
 | Command | Description |
 | --- | --- |
-| `bun run dev` | Start the Vite development server with mock Spotify playback by default. |
-| `bun run dev:spotify` | Start Vercel's local server so the app can call `/api/now-playing`. |
+| `bun run dev` | Start the Vite dev server with sample now-playing data. |
+| `bun run dev:spotify` | Start Vercel's local server so the app can call the real `/api/now-playing`. |
 | `bun run build` | Type-check the app and build the production files into `dist/`. |
 | `bun run preview` | Serve the production build locally. |
 | `bun run lint` | Run Oxlint. |
@@ -48,75 +59,101 @@ Open the local URL printed by Vite. The default development server shows sample 
 
 If Playwright has no Chromium binary installed, run `bunx playwright install chromium` once.
 
-## Spotify setup
+## Configuration
 
-The Spotify status is optional. Without credentials, it is hidden. It reads your listening from [Last.fm](https://www.last.fm), which records what you play on Spotify, so it needs no Spotify app or OAuth token. The local Vite server uses sample tracks unless you opt into the Vercel API.
-
-1. Create a Last.fm account. In **Settings → Applications**, connect Spotify so your plays are scrobbled.
-2. In **Settings → Privacy**, leave **Hide recent listening information** off. With it on, the API refuses to return your tracks.
-3. Create an API account at [last.fm/api/account/create](https://www.last.fm/api/account/create) and copy the API key.
-4. Copy `.env.example` to `.env`, fill in `LISTENBRAINZ_USERNAME`, then set `VITE_SPOTIFY_USE_MOCK=false`.
-5. Run `bun run dev:spotify` to use the `/api/now-playing` endpoint locally.
-
-The page checks for the current track about every two minutes while the tab is visible. The deployed endpoint stores the latest track, Last.fm's rate-limit cooldown, and a 60-second backoff after upstream failures in shared Redis state, so Vercel instances reuse the same result and honor the same `Retry-After` period. It keeps showing the last known track during errors and rate limits.
-
-Last.fm doesn't return Spotify track IDs, so the link opens a Spotify search for the song. New tracks can take up to a minute to appear, and a paused track can show as playing for a short while.
-
-### Environment variables
+Everything is optional. Without any of these, the site builds and runs, and the now-playing status and visitor count are unavailable. Copy `.env.example` to `.env` for local use, or set the variables in your Vercel project.
 
 | Variable | Required for | Description |
 | --- | --- | --- |
-| `LISTENBRAINZ_USERNAME` | Live Spotify status | The ListenBrainz user whose listens are shown. Must have a public profile. Server-side only. |
-| `SPOTIFY_CLIENT_ID` | Optional album art | Spotify app client ID, used to look up album covers. Server-side only. |
-| `SPOTIFY_CLIENT_SECRET` | Optional album art | Spotify app client secret. Server-side only. |
-| `UPSTASH_REDIS_REST_URL` | Deployed live Spotify status and visitor count | Explicit HTTPS REST URL for the shared Upstash Redis database. Set it together with `UPSTASH_REDIS_REST_TOKEN`. If you set only one of the two, Redis counts as unconfigured and the KV pair is not used. Leave both empty to use the Vercel Marketplace `KV_REST_API_URL` and `KV_REST_API_TOKEN` pair. Server-side only. |
-| `UPSTASH_REDIS_REST_TOKEN` | Deployed live Spotify status and visitor count | Explicit Upstash Redis REST token. Set it together with `UPSTASH_REDIS_REST_URL`, under the same rules. Server-side only. |
+| `LISTENBRAINZ_USERNAME` | Live now-playing status | The ListenBrainz user whose listens are shown. Must have a public profile. Server-side only. |
+| `SPOTIFY_CLIENT_ID` | Album art | Spotify app client ID, used to look up album covers. Set it together with the secret. Server-side only. |
+| `SPOTIFY_CLIENT_SECRET` | Album art | Spotify app client secret. Server-side only. |
+| `UPSTASH_REDIS_REST_URL` | Deployed now-playing status and visitor count | Explicit HTTPS REST URL for the shared Upstash Redis database. Set it together with `UPSTASH_REDIS_REST_TOKEN`. If you set only one of the two, Redis counts as unconfigured and the KV pair is not used. Leave both empty to use the Vercel Marketplace `KV_REST_API_URL` and `KV_REST_API_TOKEN` pair. Server-side only. |
+| `UPSTASH_REDIS_REST_TOKEN` | Deployed now-playing status and visitor count | Explicit Upstash Redis REST token, under the same rules. Server-side only. |
 | `VITE_SPOTIFY_USE_MOCK` | Local development | Leave as `true` to show the sample track. Set to `false` to request the local API. |
 
-Vite exposes variables with the `VITE_` prefix to the browser. Keep the Last.fm and Upstash settings server-side. Never rename them with a `VITE_` prefix.
+Vite exposes variables with the `VITE_` prefix to the browser. Keep every other variable server-side, and never rename them with a `VITE_` prefix.
+
+## Now playing setup
+
+The page reads your listening from ListenBrainz, so you don't need a Spotify OAuth token.
+
+1. Create a [ListenBrainz](https://listenbrainz.org) account and set up a scrobbler that submits your plays. For Spotify, connect your account on ListenBrainz's **Connect services** settings page so it imports your listening history.
+2. Leave your profile public. The API can't read a private profile.
+3. Set `LISTENBRAINZ_USERNAME` and `VITE_SPOTIFY_USE_MOCK=false` in `.env`.
+4. Run `bun run dev:spotify` to use the `/api/now-playing` endpoint locally.
+5. Optional: for album art, create an app in the [Spotify developer dashboard](https://developer.spotify.com/dashboard) and set both `SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET`. Without them, the status shows no artwork.
+
+Imported Spotify plays can take several minutes to appear. See [How now playing works](#how-now-playing-works) for polling, caching, and limits.
+
+## How now playing works
+
+1. The page requests `/api/now-playing` about every two minutes while the tab is visible, with a little random jitter so visitors don't all arrive together.
+2. `api/now-playing.ts` asks ListenBrainz for the user's "playing now" listen. If there is none, it asks for the five most recent listens and uses the newest valid one.
+3. If Spotify credentials are set, `api/_spotify-album-art.ts` looks up album art for the track. Any failure there leaves the track as it was, so a Spotify outage never hides what's playing.
+4. The response is `playing`, `recent`, or `idle`, with only the title, artist, album, cover image, play time, and a Spotify search link. ListenBrainz doesn't return Spotify track IDs, so the link opens a Spotify search for the song.
+
+### Shared state and backoff
+
+Vercel can run several function instances at once, so the endpoint keeps its state in Redis instead of in memory:
+
+- The latest track, so instances reuse the same result for up to two minutes.
+- The upstream rate-limit cooldown, so every instance honors the same `Retry-After` period.
+- A 60-second backoff after an upstream failure.
+
+During errors and rate limits, the endpoint keeps returning the last known track, and the page keeps showing it. Vercel's CDN caches fresh responses for 30 seconds. Stale, rate-limited, and error responses are never cached. The endpoint rejects any query string, because each new one would miss the CDN cache and could send extra requests upstream.
+
+### Limits
+
+- A track shows as "playing" only if your scrobbler reports it.
+- Spotify's API reports completed listens late, so imported plays can take several minutes to appear. The status may show your previous track in the meantime.
+- Redis is required on Vercel production and preview deployments. Without it, the endpoint returns an error and the status stays unavailable. Local runs such as `bun run dev:spotify` fall back to in-memory state.
 
 ## Deployment
 
-The app is set up for Vercel. Import the repository into Vercel, use `bun run build` as the build command, and use `dist` as the output directory. Vercel deploys `api/now-playing.ts` and `api/visitors.ts` as serverless functions alongside the site. Both need the Redis settings below.
+The app is set up for Vercel. Import the repository, use `bun run build` as the build command, and use `dist` as the output directory. Vercel deploys the files in `api/` as functions alongside the site: `now-playing.ts` and `visitors.ts`. Both need Redis.
 
-Before enabling live Spotify status or the visitor count, connect [Upstash Redis through the Vercel Marketplace](https://vercel.com/docs/marketplace-storage). The integration provides `KV_REST_API_URL` and `KV_REST_API_TOKEN` as a pair. If using the explicit `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` names instead, configure both; a partial explicit pair is not used. Then, for the Spotify status, add `LISTENBRAINZ_USERNAME` to the same Vercel environments. These settings stay server-side. The rest of the portfolio works without them.
+Before enabling the now-playing status or the visitor count, connect [Upstash Redis through the Vercel Marketplace](https://vercel.com/docs/marketplace-storage). The integration provides `KV_REST_API_URL` and `KV_REST_API_TOKEN` as a pair. If you use the explicit `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` names instead, configure both. A partial explicit pair is not used. For the now-playing status, also add `LISTENBRAINZ_USERNAME`, and optionally the Spotify credentials, to the same Vercel environments. The rest of the portfolio works without any of these.
 
-On a static host without Vercel functions, the frontend can still build and deploy, but live Spotify status and the visitor count need server endpoints that implement `/api/now-playing` and `/api/visitors`.
-
-## External services
-
-- The GitHub calendar requests public contribution data for the configured username from [github-contributions-api.jogruber.de](https://github-contributions-api.jogruber.de/). Change the username in `src/data.ts` when you fork the site.
-- The visitor count is served by `api/visitors.ts`, which keeps one counter in the same Upstash Redis database as the Spotify status. Each browser is counted once (tracked in `localStorage`). The server also counts each IP address at most once a day, keeping only a SHA-256 hash of the address, which expires after 24 hours. Only the production deployment increments the count, so local development and previews never do.
-- The Spotify status function requests your latest scrobble from the Last.fm API. It keeps the API key on the server and returns only the track title, artist, album, cover image, play time, link, and playback status to the browser. The browser loads cover images from Last.fm's image CDN.
-
-These widgets depend on their services being reachable. The portfolio page remains usable if a service is unavailable.
+On a static host without Vercel functions, the frontend still builds and deploys. The now-playing status and visitor count then need server endpoints that implement `/api/now-playing` and `/api/visitors`.
 
 ## Customize the portfolio
 
 | File | What to edit |
 | --- | --- |
-| `src/data.ts` | Owner name, role, bio, contact details, social links, GitHub account, visitor counter URL, and project content. |
-| `src/App.tsx` | Page layout and section order. |
+| `src/data.ts` | Owner name, role, bio, location, email, social links, GitHub username, Cal.com link, résumé path, visitor counter URL, projects, and tech stack. |
+| `public/Kritiraj-CV.pdf` | The résumé shown in the viewer. If you rename it, update `resumeUrl` and `resumeFileName` in `src/data.ts`. |
 | `src/assets/profile-picture.webp` | Profile image. |
-| `public/favicon.png` | Favicon. |
+| `public/favicon.png`, `public/og.png` | Favicon and link preview image. |
 | `index.html` | Browser title, page description, favicon, and initial theme script. |
-| `src/components/portfolio/` | Profile, social links, project cards, projects section, and footer markup. |
+| `src/App.tsx` | Page layout and section order. |
+| `src/components/portfolio/` | Profile, social links, project cards, résumé, booking, email, tech stack, and footer markup. |
 | `src/index.css` | Theme colors, global styles, font setup, and animation styles. |
-
 
 ## Project structure
 
 ```text
-api/                   Vercel functions for Spotify playback and the visitor count
-e2e/                   Playwright browser tests
-shared/                Types and data parsing shared by the app and API
-src/App.tsx            Page layout and section composition
-src/data.ts            Portfolio owner, social, counter, and project data
-src/components/        Page components, charts, theme, motion, and UI components
-src/components/portfolio/  Profile, projects, and footer sections
-src/lib/               Shared utilities and interaction hooks
-tests/                 Vitest unit tests
+api/                       Vercel functions for now-playing and the visitor count
+e2e/                       Playwright browser tests
+public/                    Static files: résumé PDF, favicon, link preview image
+shared/                    Types and data parsing shared by the app and API
+src/App.tsx                Page layout and section composition
+src/data.ts                Owner, social, project, and tech stack data
+src/components/            Page components, theme, motion, and UI primitives
+src/components/portfolio/  Profile, projects, résumé, booking, and footer sections
+src/components/github-calendar/  Self-contained calendar component with its own README
+src/lib/                   Shared utilities and interaction hooks
+tests/                     Vitest unit tests
 ```
+
+## External services and privacy
+
+- **GitHub calendar.** Requests public contribution data for the configured username from [github-contributions-api.jogruber.de](https://github-contributions-api.jogruber.de/). Change the username in `src/data.ts` when you fork the site.
+- **Now playing.** `api/now-playing.ts` reads your latest listens from the ListenBrainz API and, if configured, looks up album art through the Spotify Web API. It returns only the title, artist, album, cover image, play time, link, and playback status to the browser.
+- **Visitor count.** `api/visitors.ts` keeps one counter in the same Redis database. Each browser is counted once (tracked in `localStorage`). The server also counts each IP address at most once a day, storing only a SHA-256 hash of the address, which expires after 24 hours. Only the production deployment increments the count, so local development and previews never do.
+- **Cal.com.** The booking modal loads Cal.com's embed script, and only after a visitor shows interest in the button.
+
+These widgets depend on their services being reachable. The page remains usable if any of them is unavailable.
 
 ## Contributing
 
@@ -130,12 +167,10 @@ bun run test:e2e
 bun run build
 ```
 
-The browser tests build the app and serve it with Vite preview, including checks for production assets and optional chunk failures. Shared-state tests (`tests/now-playing-distributed-state.test.ts`) exercise independent production Redis adapters through a simulated Redis REST transport.
-
-The browser tests use mocked responses for Spotify, GitHub contributions, and the visitor counter. They do not need credentials for those services.
+The browser tests build the app and serve it with Vite preview, including checks for production assets and optional chunk failures. They use mocked responses for now-playing, GitHub contributions, and the visitor counter, so they need no credentials. `tests/now-playing-distributed-state.test.ts` exercises independent production Redis adapters through a simulated Redis REST transport.
 
 ## License
 
 The portfolio source code is licensed under the MIT License. It allows reuse, modification, and redistribution when the copyright and license notices are kept. [Read the license](LICENSE).
 
-The MIT License does not cover Kritiraj's profile photo, name, likeness, biography, or personal branding. Replace those materials before reusing the site as a template. Third-party dependencies and assets remain under their own licenses.
+The MIT License does not cover Kritiraj's profile photo, name, likeness, biography, résumé, or personal branding. Replace those materials before reusing the site as a template. Third-party dependencies and assets remain under their own licenses.
