@@ -156,12 +156,14 @@ test('calendar shows one calendar year at a time, starting from 2026', async ({ 
   await expect(page.getByRole('button', { name: 'Show 2027 activity' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByText('Jan 1 – Feb 10')).toBeVisible()
   await expect(page.getByRole('button', { name: '3 contributions on Tue, Jan 5' })).toBeVisible()
+  await expect(page.getByText('3 contributions in 2027')).toBeVisible()
   expect(years).toEqual(['2027'])
 
   await page.getByRole('button', { name: 'Show 2026 activity' }).click()
   await expect(page.getByRole('button', { name: 'Show 2026 activity' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('button', { name: '3 contributions on Mon, Jan 5' })).toBeVisible()
   await expect(page.getByText('Jan 1 – Dec 31')).toBeVisible()
+  await expect(page.getByText('3 contributions in 2026')).toBeVisible()
   expect(years).toEqual(['2027', '2026'])
 
   await page.getByRole('button', { name: 'Show 2027 activity' }).click()

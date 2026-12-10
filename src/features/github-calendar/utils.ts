@@ -1,3 +1,5 @@
+import type { CalendarUnit } from "./types";
+
 export const DAY_MS = 86_400_000;
 
 /** Joins class names, skipping falsy parts. */
@@ -40,3 +42,12 @@ export const formatMonth = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", m
 /** A 4x4 ordered-dither (Bayer) threshold, 0 to 1, for column `x` and row `y`. */
 const BAYER4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 export const bayer4 = (x: number, y: number) => (BAYER4[(y % 4) * 4 + (x % 4)] + 0.5) / 16;
+
+export const DEFAULT_UNIT = { one: "contribution", other: "contributions" };
+const plural = new Intl.PluralRules("en-US");
+
+/** The noun for `count`, from a single word or a `{ one, other }` pair. */
+export function unitFor(unit: CalendarUnit, count: number) {
+  if (typeof unit === "string") return unit;
+  return plural.select(count) === "one" ? unit.one : unit.other;
+}

@@ -2,9 +2,9 @@
 
 import { type CSSProperties, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { buildCalendar, type Cell, moveFocus, rangeTotal } from "./model";
-import { CalendarTooltip } from "./tooltip";
-import type { CalendarSelection, CalendarUnit, ContributionCalendarProps } from "./types";
-import { bayer4, cx, formatDate, formatDay } from "./utils";
+import { CalendarTooltip, TipText } from "./tooltip";
+import type { CalendarSelection, ContributionCalendarProps } from "./types";
+import { bayer4, cx, DEFAULT_UNIT, formatDate, formatDay, unitFor } from "./utils";
 
 const LEVELS = [0, 1, 2, 3, 4];
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
@@ -16,14 +16,6 @@ const DISABLED_EDGE = "inset 0 0 0 1px color-mix(in srgb, var(--foreground) 7%, 
 const GAP_PX = 2;
 /** Below this square size the grid scrolls sideways instead of shrinking further. */
 const MIN_SQUARE_PX = 12;
-const DEFAULT_UNIT = { one: "contribution", other: "contributions" };
-const plural = new Intl.PluralRules("en-US");
-
-function unitFor(unit: CalendarUnit, count: number) {
-  if (typeof unit === "string") return unit;
-  return plural.select(count) === "one" ? unit.one : unit.other;
-}
-
 function fill(level: number, color: string) {
   return level === 0 ? EMPTY_FILL : `color-mix(in srgb, ${color} ${LEVEL_STRENGTH[level]}%, transparent)`;
 }
@@ -387,20 +379,16 @@ export function ContributionCalendar({
       <CalendarTooltip id={tooltipId} open={tipCell !== null} anchorKey={tip} getAnchor={getAnchor}>
         {range && range.days > 1 ? (
           <>
-            <span className="font-mono tabular-nums">
-              {range.total} {unitFor(unit, range.total)}
-            </span>
-            <span className="text-muted-foreground">
-              {formatDate.format(model.cells[span![0]].date)} – {formatDate.format(model.cells[span![1]].date)}
-            </span>
-            <span className="text-muted-foreground">{range.days} days</span>
+            <TipText className="font-mono tabular-nums">{`${range.total} ${unitFor(unit, range.total)}`}</TipText>
+            <TipText className="text-muted-foreground">
+              {`${formatDate.format(model.cells[span![0]].date)} – ${formatDate.format(model.cells[span![1]].date)}`}
+            </TipText>
+            <TipText className="text-muted-foreground">{`${range.days} days`}</TipText>
           </>
         ) : tipCell ? (
           <>
-            <span className="font-mono tabular-nums">
-              {tipCell.count} {unitFor(unit, tipCell.count)}
-            </span>
-            <span className="text-muted-foreground">{formatDay.format(tipCell.date)}</span>
+            <TipText className="font-mono tabular-nums">{`${tipCell.count} ${unitFor(unit, tipCell.count)}`}</TipText>
+            <TipText className="text-muted-foreground">{formatDay.format(tipCell.date)}</TipText>
           </>
         ) : null}
       </CalendarTooltip>

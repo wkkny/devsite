@@ -60,6 +60,8 @@ export interface GitHubCalendarProps {
   /** `"auto"` shows the picker only when there is more than one year. */
   showYearPicker?: boolean | "auto";
   showLegend?: boolean;
+  /** The year's total above the grid, such as "1,234 contributions in 2025". On by default. */
+  showTotal?: boolean;
   /** Content at the start of the row above the grid, beside the year picker. */
   heading?: ReactNode;
   /** A link to the GitHub profile above the calendar. */

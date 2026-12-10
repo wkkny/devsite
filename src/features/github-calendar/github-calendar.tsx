@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { TextMorph } from "torph/react";
 import { ContributionCalendar } from "./calendar";
 import { type ContributionDay, fetchGitHubContributions } from "./data";
 import type { GitHubCalendarLabels, GitHubCalendarProps } from "./types";
-import { cx, utcDay } from "./utils";
+import { cx, DEFAULT_UNIT, unitFor, utcDay } from "./utils";
 
 const DEFAULT_LABELS: GitHubCalendarLabels = {
   loading: "Loading GitHub activity…",
@@ -34,6 +35,7 @@ export function GitHubCalendar({
   unit,
   showYearPicker = "auto",
   showLegend = true,
+  showTotal = true,
   heading,
   showProfileLink = true,
   lazy = true,
@@ -71,6 +73,9 @@ export function GitHubCalendar({
   const isRetrying = !isLoaded && status?.key === key && status.kind === "retrying";
   const isLoading = isRetrying || (!isLoaded && status?.key === key && status.kind === "loading");
   const hasError = !isLoaded && status?.key === key && status.kind === "error";
+  const total = contributions?.reduce((sum, day) => sum + day.count, 0);
+  const totalText =
+    total === undefined ? "" : `${total.toLocaleString("en-US")} ${unitFor(unit ?? DEFAULT_UNIT, total)} in ${year}`;
   const pickerVisible = showYearPicker === "auto" ? years.length > 1 : showYearPicker;
 
   // Wait until the calendar is near the viewport before the first request.
@@ -155,9 +160,14 @@ export function GitHubCalendar({
           </svg>
         </a>
       )}
-      {(heading || pickerVisible) && (
-        <div className="mb-4 flex items-center justify-between gap-3">
+      {(heading || pickerVisible || showTotal) && (
+        <div className="mb-4 flex min-h-7 items-center justify-between gap-3">
           {heading}
+          {showTotal && (
+            <TextMorph as="p" className="type-label whitespace-nowrap text-muted-foreground">
+              {totalText}
+            </TextMorph>
+          )}
           {pickerVisible && (
             <div role="group" aria-label={text.yearPicker} className="ml-auto flex w-fit items-center gap-2">
               {years.map((option) => (
