@@ -11,6 +11,7 @@ import { SocialLinks } from '@/sections/social-links'
 import { EASE_OUT } from '@/lib/ease'
 import { useReducedMotion } from '@/lib/media'
 import { portfolioOwner } from '@/data'
+import { profilePicture } from '@/assets'
 
 // The banner chunk starts downloading as soon as this module runs, not at first render, so the
 // field is usually ready before the blade reaches it. Reduced motion gets it too, drawn still.
@@ -88,7 +89,7 @@ export function ProfileSection() {
       </div>
       <div className="relative z-20 -mt-24 flex flex-col gap-5 sm:-mt-32 sm:gap-6">
         <motion.img
-          src={portfolioOwner.profilePicture}
+          src={profilePicture}
           alt={portfolioOwner.profilePictureAlt}
           className="size-44 object-contain select-none sm:size-56"
           draggable={false}

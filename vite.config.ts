@@ -2,8 +2,10 @@ import path from 'node:path'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
+import { agentFiles } from './vite/agent-files.ts'
+
 export default {
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), agentFiles()],
   build: {
     rolldownOptions: {
       output: {
