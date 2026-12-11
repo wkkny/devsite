@@ -35,6 +35,7 @@ describe('agent-facing content', () => {
     const person = graph['@graph'].find((node: { '@type': string }) => node['@type'] === 'Person')
     expect(person).toMatchObject({ name: portfolioOwner.displayName, jobTitle: portfolioOwner.role })
     expect(person.sameAs).toContain(portfolioOwner.githubUrl)
+    expect(person.alternateName).toEqual(['Kenny', 'wkkny'])
   })
 
   it('the static HTML copy escapes markup and links to the Markdown version', () => {
@@ -51,5 +52,28 @@ describe('agent-facing content', () => {
   it('robots.txt allows crawling and points at the sitemap; the sitemap lists the agent files', () => {
     expect(buildRobotsTxt()).toContain(`Sitemap: ${portfolioOwner.siteUrl}/sitemap.xml`)
     expect(buildSitemapXml()).toContain(`<loc>${portfolioOwner.siteUrl}/llms.txt</loc>`)
+  })
+
+  it('JSON-LD links the website, profile, person and projects into one graph', () => {
+    const graph = JSON.parse(buildJsonLd('2026-01-02'))['@graph']
+    const byType = (type: string) => graph.filter((node: { '@type': string }) => node['@type'] === type)
+    const [person] = byType('Person')
+    const [profile] = byType('ProfilePage')
+    expect(byType('WebSite')).toHaveLength(1)
+    expect(profile).toMatchObject({ dateModified: '2026-01-02', about: { '@id': person['@id'] } })
+    expect(person.address.addressCountry).toBe(portfolioOwner.countryCode)
+    expect(byType('SoftwareSourceCode')).toHaveLength(projects.length)
+    for (const code of byType('SoftwareSourceCode')) expect(code.author).toEqual({ '@id': person['@id'] })
+  })
+
+  it('states who the owner is in the third person, with the country', () => {
+    expect(buildIndexMarkdown()).toContain(`is a software engineer based in ${portfolioOwner.location}, ${portfolioOwner.country}`)
+  })
+
+  it('robots.txt names AI crawlers and keeps /api/ closed to them; the sitemap has lastmod dates', () => {
+    const robots = buildRobotsTxt()
+    expect(robots).toContain('User-agent: GPTBot\nAllow: /\nDisallow: /api/')
+    expect(robots).toContain('User-agent: ClaudeBot')
+    expect(buildSitemapXml('2026-01-02')).toContain('<lastmod>2026-01-02</lastmod>')
   })
 })

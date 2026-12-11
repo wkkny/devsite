@@ -4,10 +4,14 @@
 export const portfolioOwner = {
   siteUrl: 'https://www.wkkny.tech',
   displayName: 'Kritiraj',
+  // Other names people may search for. Used in structured data and the Markdown copy.
+  alternateNames: ['Kenny', 'wkkny'],
   role: 'Software Engineer',
   bio: "I design and build simple web interfaces that feel satisfying to use. I care about the details in how they look and respond, as well as usability, speed, and accessibility. I'm looking for a software engineering internship.",
   email: 'kritiraj.tech@gmail.com',
   location: 'New Delhi',
+  country: 'India',
+  countryCode: 'IN',
   profilePictureAlt: "Kritiraj's profile picture",
   githubUsername: 'wkkny',
   githubUrl: 'https://github.com/wkkny',
