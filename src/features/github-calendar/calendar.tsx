@@ -1,9 +1,9 @@
 "use client";
 
-import { type CSSProperties, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { buildCalendar, type Cell, moveFocus, rangeTotal } from "./model";
 import { CalendarTooltip, TipText } from "./tooltip";
-import type { CalendarSelection, ContributionCalendarProps } from "./types";
+import type { CalendarSelection, CalendarUnit, ContributionCalendarProps } from "./types";
 import { bayer4, cx, DEFAULT_UNIT, formatDate, formatDay, unitFor } from "./utils";
 
 const LEVELS = [0, 1, 2, 3, 4];
@@ -22,6 +22,63 @@ function fill(level: number, color: string) {
 
 /** When a square prints in or takes its color, in ms: a left-to-right sweep broken up by Bayer order. */
 const waveDelay = (week: number, weekday: number) => Math.round(week * 8 + bayer4(week, weekday) * 180);
+
+type DaySquareProps = {
+  cell: Cell;
+  color: string;
+  unit: CalendarUnit;
+  tabStop: boolean;
+  selected: boolean;
+  dimmed: boolean;
+  tooltipId?: string;
+};
+
+// Moving the tooltip normally changes only two squares. Keep the other days' labels and styles.
+const DaySquare = memo(function DaySquare({ cell, color, unit, tabStop, selected, dimmed, tooltipId }: DaySquareProps) {
+  const place: CSSProperties = { gridColumn: cell.week + 1, gridRow: cell.weekday + 2 };
+  const timing = { "data-week": cell.week, "data-weekday": cell.weekday, "data-square": "" };
+
+  if (cell.state === "disabled") {
+    // No data yet: drawn so the year reads whole, but inert and hidden from assistive tech.
+    return (
+      <span
+        aria-hidden="true"
+        data-disabled={cell.iso}
+        {...timing}
+        className="aspect-square w-full cursor-not-allowed rounded-[3px]"
+        style={{ ...place, background: DISABLED_FILL, boxShadow: DISABLED_EDGE }}
+      />
+    );
+  }
+
+  return (
+    <span role="gridcell" aria-colindex={cell.week + 1} className="relative" style={place}>
+      <button
+        type="button"
+        data-index={cell.index}
+        data-date={cell.iso}
+        {...timing}
+        tabIndex={tabStop ? 0 : -1}
+        aria-label={`${cell.count} ${unitFor(unit, cell.count)} on ${formatDay.format(cell.date)}`}
+        aria-pressed={selected}
+        aria-describedby={tooltipId}
+        className={cx(
+          // Data that lands after the pop-in washes the colors in along the same diagonal wave.
+          // Same feel as the site's other controls: up on the expo-out curve, a quick dip on press,
+          // and a springy release.
+          "block aspect-square w-full rounded-[3px] transition-[scale,opacity] duration-220 ease-[cubic-bezier(0.34,1.56,0.64,1)] outline-none",
+          "motion-safe:pointer-fine:hover:duration-180 motion-safe:pointer-fine:hover:ease-[cubic-bezier(0.16,1,0.3,1)] motion-safe:active:duration-70!",
+          "motion-safe:in-data-wash:[transition:scale_150ms_ease-out,opacity_150ms_ease-out,background-color_520ms_cubic-bezier(0.16,1,0.3,1)_var(--wave)]",
+          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+          "hover:relative hover:z-10 motion-safe:pointer-fine:hover:scale-125 motion-safe:active:scale-110!",
+          selected && "ring-2 ring-foreground ring-offset-1 ring-offset-background",
+          dimmed && "opacity-25",
+        )}
+        style={{ backgroundColor: fill(cell.level, color), "--wave": `${waveDelay(cell.week, cell.weekday)}ms` } as CSSProperties}
+      />
+    </span>
+  );
+});
 
 /** Selected cell indexes. `end` is the second day picked, which may come before `start`. */
 type Selection = { start: number; end?: number } | null;
@@ -135,38 +192,40 @@ export function ContributionCalendar({
       revealedRef.current = true;
       return;
     }
-    const animations = Array.from(grid.querySelectorAll<HTMLElement>("[data-square]"), (square) => {
-      const animation = square.animate([{ opacity: 0 }, { opacity: 0.5 }, { opacity: 1 }], {
-        duration: 140,
-        delay: 120 + waveDelay(Number(square.dataset.week), Number(square.dataset.weekday)),
-        easing: "steps(3, jump-none)",
-        fill: "backwards",
-      });
-      // Once printed, drop the animation so 365 finished ones aren't kept on the squares.
-      animation.onfinish = () => animation.cancel();
-      animation.pause();
-      return animation;
-    });
-    const cancelAll = () => animations.forEach((animation) => animation.cancel());
+    // Keep the grid in the layout without allocating a paused animation for every day on load.
+    grid.style.opacity = "0";
+    const animations = new Set<Animation>();
     let observer: IntersectionObserver | null = null;
-    const play = () => {
-      if (revealedRef.current) return;
+    const reveal = () => {
       revealedRef.current = true;
       observer?.disconnect();
-      animations.forEach((animation) => animation.play());
+      grid.style.opacity = "";
+    };
+    const play = () => {
+      if (revealedRef.current) return;
+      reveal();
+      grid.querySelectorAll<HTMLElement>("[data-square]").forEach((square) => {
+        const animation = square.animate([{ opacity: 0 }, { opacity: 0.5 }, { opacity: 1 }], {
+          duration: 140,
+          delay: 120 + waveDelay(Number(square.dataset.week), Number(square.dataset.weekday)),
+          easing: "steps(3, jump-none)",
+          fill: "backwards",
+        });
+        animations.add(animation);
+        animation.onfinish = () => animations.delete(animation);
+      });
     };
     // Keyboard focus can reach the grid before it scrolls far enough in: never leave a focused
     // square invisible. Turning on reduced motion mid-way shows everything at once.
-    const onFocus = () => {
-      if (revealedRef.current) return;
-      revealedRef.current = true;
-      observer?.disconnect();
-      cancelAll();
+    const showImmediately = () => {
+      reveal();
+      animations.forEach((animation) => animation.cancel());
+      animations.clear();
     };
     const onReduce = () => {
-      if (reduceQuery.matches) onFocus();
+      if (reduceQuery.matches) showImmediately();
     };
-    grid.addEventListener("focusin", onFocus);
+    grid.addEventListener("focusin", showImmediately);
     reduceQuery.addEventListener("change", onReduce);
     if (typeof IntersectionObserver === "undefined") play();
     else {
@@ -175,10 +234,9 @@ export function ContributionCalendar({
       observer.observe(scrollerRef.current ?? grid);
     }
     return () => {
-      observer?.disconnect();
-      grid.removeEventListener("focusin", onFocus);
+      grid.removeEventListener("focusin", showImmediately);
       reduceQuery.removeEventListener("change", onReduce);
-      cancelAll();
+      showImmediately();
     };
   }, [startTime, endTime]);
 
@@ -217,53 +275,21 @@ export function ContributionCalendar({
 
   const renderCell = (cell: Cell) => {
     if (cell.state === "outside") return null;
-    const place: CSSProperties = { gridColumn: cell.week + 1, gridRow: cell.weekday + 2 };
-    const timing = { "data-week": cell.week, "data-weekday": cell.weekday, "data-square": "" };
-
-    if (cell.state === "disabled") {
-      // No data yet: drawn so the year reads whole, but inert and hidden from assistive tech.
-      return (
-        <span
-          key={cell.iso}
-          aria-hidden="true"
-          data-disabled={cell.iso}
-          {...timing}
-          className="aspect-square w-full cursor-not-allowed rounded-[3px]"
-          style={{ ...place, background: DISABLED_FILL, boxShadow: DISABLED_EDGE }}
-        />
-      );
-    }
-
     const selected = selection !== null && (cell.index === selection.start || cell.index === selection.end);
     const dimmed =
       (filterLevel !== null && cell.level !== filterLevel) ||
       (span !== null && (cell.index < span[0] || cell.index > span[1]));
     return (
-      <span key={cell.iso} role="gridcell" aria-colindex={cell.week + 1} className="relative" style={place}>
-        <button
-          type="button"
-          data-index={cell.index}
-          data-date={cell.iso}
-          {...timing}
-          tabIndex={cell.index === tabStop ? 0 : -1}
-          aria-label={`${cell.count} ${unitFor(unit, cell.count)} on ${formatDay.format(cell.date)}`}
-          aria-pressed={selected}
-          aria-describedby={tipCell?.index === cell.index ? tooltipId : undefined}
-          className={cx(
-            // Data that lands after the pop-in washes the colors in along the same diagonal wave.
-            // Same feel as the site's other controls: up on the expo-out curve, a quick dip on press,
-            // and a springy release.
-            "block aspect-square w-full rounded-[3px] transition-[scale,opacity] duration-220 ease-[cubic-bezier(0.34,1.56,0.64,1)] outline-none",
-            "motion-safe:pointer-fine:hover:duration-180 motion-safe:pointer-fine:hover:ease-[cubic-bezier(0.16,1,0.3,1)] motion-safe:active:duration-70!",
-            "motion-safe:in-data-wash:[transition:scale_150ms_ease-out,opacity_150ms_ease-out,background-color_520ms_cubic-bezier(0.16,1,0.3,1)_var(--wave)]",
-            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-            "hover:relative hover:z-10 motion-safe:pointer-fine:hover:scale-125 motion-safe:active:scale-110!",
-            selected && "ring-2 ring-foreground ring-offset-1 ring-offset-background",
-            dimmed && "opacity-25",
-          )}
-          style={{ backgroundColor: fill(cell.level, color), "--wave": `${waveDelay(cell.week, cell.weekday)}ms` } as CSSProperties}
-        />
-      </span>
+      <DaySquare
+        key={cell.iso}
+        cell={cell}
+        color={color}
+        unit={unit}
+        selected={selected}
+        dimmed={dimmed}
+        tabStop={cell.index === tabStop}
+        tooltipId={tipCell?.index === cell.index ? tooltipId : undefined}
+      />
     );
   };
 

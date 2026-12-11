@@ -32,8 +32,11 @@ export function PixelReveal({ onCovered, onRevealComplete, colors, origin }: { o
   const completeRef = useRef(onRevealComplete)
   const hasCoveredRef = useRef(false)
   const completedRef = useRef(false)
-  coveredRef.current = onCovered
-  completeRef.current = onRevealComplete
+
+  useLayoutEffect(() => {
+    coveredRef.current = onCovered
+    completeRef.current = onRevealComplete
+  })
 
   useLayoutEffect(() => {
     const canvas = canvasRef.current

@@ -67,6 +67,7 @@ type Wave = { x: number; y: number; start: number; speed: number; strength: numb
 
 
 const MAX_WAVES = 6
+const EMPTY_RINGS: { x: number; y: number; radius: number; fade: number; width: number; strength: number; boost: number }[] = []
 const INTERACTIVE = 'a, button, input, textarea, select, summary, [role="button"], [role="link"]'
 
 type Rgb = [number, number, number]
@@ -247,8 +248,16 @@ export function DitherCanvas({
     const canvas = canvasRef.current
     if (!canvas || (!shockwave && hoverDisplacement === 0)) return
 
+    // Cache the canvas bounding box and invalidate on scroll/resize so pointermove never forces
+    // a synchronous layout read on every raw pointer event.
+    let cachedRect: DOMRect | null = null
+    const invalidateRect = () => {
+      cachedRect = null
+    }
+    const getRect = () => (cachedRect ??= canvas.getBoundingClientRect())
+
     const locate = (event: PointerEvent) => {
-      const rect = canvas.getBoundingClientRect()
+      const rect = getRect()
       const inside = event.clientX >= rect.left && event.clientX <= rect.right && event.clientY >= rect.top && event.clientY <= rect.bottom
       return {
         inside,
@@ -306,7 +315,7 @@ export function DitherCanvas({
     const handlePulse = (event: Event) => {
       if (!shockwave || !(event instanceof CustomEvent) || prefersReducedMotion()) return
       const pulse = event.detail as DitherPulse
-      const rect = canvas.getBoundingClientRect()
+      const rect = getRect()
       const cellsPerPx = canvas.width / rect.width
       wavesRef.current = [
         ...wavesRef.current.slice(1 - MAX_WAVES),
@@ -323,11 +332,15 @@ export function DitherCanvas({
       lastDrawRef.current = -Infinity
     }
 
-    window.addEventListener('pointermove', handleMove)
+    window.addEventListener('scroll', invalidateRect, { passive: true })
+    window.addEventListener('resize', invalidateRect, { passive: true })
+    window.addEventListener('pointermove', handleMove, { passive: true })
     window.addEventListener('pointerout', handleLeave)
     window.addEventListener('pointerdown', handleDown)
     window.addEventListener(DITHER_PULSE_EVENT, handlePulse)
     return () => {
+      window.removeEventListener('scroll', invalidateRect)
+      window.removeEventListener('resize', invalidateRect)
       window.removeEventListener(DITHER_PULSE_EVENT, handlePulse)
       window.removeEventListener('pointermove', handleMove)
       window.removeEventListener('pointerout', handleLeave)
@@ -340,7 +353,9 @@ export function DitherCanvas({
     if (!canvas || !visibleRef.current) return
 
     const now = performance.now()
-    wavesRef.current = wavesRef.current.filter((wave) => now - wave.start < wave.duration * 1000)
+    if (wavesRef.current.length > 0) {
+      wavesRef.current = wavesRef.current.filter((wave) => now - wave.start < wave.duration * 1000)
+    }
     const waves = wavesRef.current
     const hover = hoverDisplacement === 0 ? 0 : hoverStrength.get()
     const interacting = hover > 0.003 || waves.length > 0
@@ -372,9 +387,10 @@ export function DitherCanvas({
     // Re-read the computed color only after a theme change, not on every frame.
     if (colorDirtyRef.current) {
       colorDirtyRef.current = false
-      const css = getComputedStyle(canvas).color
+      const computed = getComputedStyle(canvas)
+      const css = computed.color
       if (css !== colorRef.current.css) colorRef.current = { css, rgb: toRgb(css) }
-      const toneCss = getComputedStyle(canvas).getPropertyValue('--dither-tone').trim() || css
+      const toneCss = computed.getPropertyValue('--dither-tone').trim() || css
       if (toneCss !== toneRef.current.css) toneRef.current = { css: toneCss, rgb: toRgb(toneCss) }
     }
     const [r, g, b] = colorRef.current.rgb
@@ -389,11 +405,14 @@ export function DitherCanvas({
     // A slow breath in the overall fill, so the field reads as a living material even at rest.
     const breathing = density + breathe * Math.sin((noiseTimeRef.current / 8000) * Math.PI * 2)
     const printSpan = Math.max(8, width * 0.12)
-    const ringsNow = waves.map((wave) => {
-      const age = (now - wave.start) / 1000
-      const life = 1 - age / wave.duration
-      return { x: wave.x, y: wave.y, radius: age * wave.speed, fade: life * life, width: shockwaveWidth, strength: wave.strength, boost: wave.boost }
-    })
+    const ringsNow =
+      waves.length === 0
+        ? EMPTY_RINGS
+        : waves.map((wave) => {
+            const age = (now - wave.start) / 1000
+            const life = 1 - age / wave.duration
+            return { x: wave.x, y: wave.y, radius: age * wave.speed, fade: life * life, width: shockwaveWidth, strength: wave.strength, boost: wave.boost }
+          })
 
     if (renderer) {
       renderer.draw({

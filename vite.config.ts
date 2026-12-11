@@ -9,11 +9,13 @@ export default {
   build: {
     rolldownOptions: {
       output: {
-        // Keep React and motion in their own long-lived chunks so the app chunk stays small.
+        // Keep React in its own long-lived chunk and let Rolldown's module graph split lazy
+        // features (like Motion's domMax layout engine) out of the initial load automatically.
         codeSplitting: {
           groups: [
             { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
-            { name: 'motion', test: /node_modules[\\/](motion|motion-dom|motion-utils|framer-motion)[\\/]/ },
+            { name: 'torph', test: /node_modules[\\/]torph[\\/]/ },
+            { name: 'shared', test: /node_modules[\\/](cn|react-icons[\\/]lib)[\\/]|src[\\/](data\.ts|lib[\\/])/ },
           ],
         },
       },

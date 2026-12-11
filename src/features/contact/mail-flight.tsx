@@ -1,4 +1,4 @@
-import { motion, type Easing } from 'motion/react'
+import { m, type Easing } from 'motion/react'
 import { FiMail } from 'react-icons/fi'
 
 // Quick to leave, then gone: a launch, not a settle.
@@ -11,7 +11,7 @@ const LAUNCH: Easing = [0.3, 0, 0.8, 0.15]
  */
 export function MailFlight({ onComplete }: { onComplete: () => void }) {
   return (
-    <motion.span
+    <m.span
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center text-foreground"
       animate={{
@@ -25,6 +25,6 @@ export function MailFlight({ onComplete }: { onComplete: () => void }) {
       onAnimationComplete={onComplete}
     >
       <FiMail className="size-4" />
-    </motion.span>
+    </m.span>
   )
 }

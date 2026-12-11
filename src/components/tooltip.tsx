@@ -1,9 +1,18 @@
-import { createContext, useContext, useState, type ReactElement, type ReactNode } from 'react'
+import { createContext, lazy, Suspense, useContext, useState, type ReactElement, type ReactNode } from 'react'
 import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip'
-import { TextMorph } from 'torph/react'
 import { cn } from '@/lib/utils'
 
 import { Tooltip as TooltipRoot, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+
+const LazyTextMorph = lazy(() =>
+  import('torph/react')
+    .then((module) => ({ default: module.TextMorph }))
+    .catch(() => ({
+      default: function PlainTooltipLabel({ children, className }: { children: ReactNode; className?: string }) {
+        return <span className={className}>{children}</span>
+      },
+    })),
+)
 
 // shadcn's tooltip restyled for the site: a light bordered surface instead of the inverted
 // one, no arrow, and a short blur on the way in and out. Reduced motion drops the animation.
@@ -18,7 +27,11 @@ const SITE_TOOLTIP = cn(
 // Strings morph letter by letter when the label changes under an open tooltip; anything else renders as is.
 function Label({ children }: { children: ReactNode }) {
   if (typeof children !== 'string') return <>{children}</>
-  return <TextMorph className="whitespace-nowrap">{children}</TextMorph>
+  return (
+    <Suspense fallback={<span className="whitespace-nowrap">{children}</span>}>
+      <LazyTextMorph className="whitespace-nowrap">{children}</LazyTextMorph>
+    </Suspense>
+  )
 }
 
 type Side = 'top' | 'right' | 'bottom' | 'left'

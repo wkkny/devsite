@@ -27,6 +27,24 @@ test('section headings slide up into view and settle', async ({ page }) => {
   }
 })
 
+test('calendar squares wait for the viewport and keyboard focus reveals them immediately', async ({ page }) => {
+  await page.goto('/')
+  const activity = page.locator('#github-activity')
+  await expect(activity).not.toBeInViewport()
+  const squareAnimations = () => activity.evaluate((section) =>
+    [...section.querySelectorAll('[data-square]')].flatMap((square) => square.getAnimations()).length,
+  )
+  expect(await squareAnimations()).toBe(0)
+
+  const grid = activity.getByRole('grid')
+  const day = grid.locator('button[tabindex="0"]')
+  await day.focus()
+  await expect(day).toBeFocused()
+  await expect(grid).toHaveCSS('opacity', '1')
+  await expect(day).toHaveCSS('opacity', '1')
+  expect(await squareAnimations()).toBe(0)
+})
+
 test('the theme wave plays through instead of jumping to the end', async ({ page }) => {
   await page.goto('/')
   await page.waitForTimeout(1500)
@@ -113,4 +131,58 @@ test.describe('live toggle from reduced motion', () => {
       .poll(() => firstCardWrapper.evaluate((element) => ({ opacity: getComputedStyle(element).opacity, transform: getComputedStyle(element).transform })))
       .toEqual({ opacity: '1', transform: 'none' })
   })
+})
+
+test('switching project views animates the footer layout and grid cards track scroll under a hovering pointer', async ({ page }) => {
+  await page.goto('/')
+  const card = page.locator('#projects [data-slot="card"]').first()
+  await card.scrollIntoViewIfNeeded()
+  await expect(card).toBeVisible()
+  await page.waitForTimeout(800)
+
+  // Hover card, scroll beneath pointer, then move slightly: --my should match live rect.
+  const box = (await card.boundingBox())!
+  const hoverX = box.x + box.width / 2
+  const hoverY = box.y + box.height / 2
+  await page.mouse.move(hoverX, hoverY)
+  await page.waitForTimeout(200)
+  await page.evaluate(() => window.scrollBy({ top: -60, behavior: 'instant' }))
+  await page.waitForTimeout(80)
+  await page.mouse.move(hoverX + 4, hoverY)
+  await expect
+    .poll(() =>
+      card.evaluate((element, y) => {
+        const expected = y - element.getBoundingClientRect().top
+        const actual = Number.parseFloat(element.style.getPropertyValue('--my'))
+        return Number.isFinite(actual) && Math.abs(actual - expected) <= 1.5
+      }, hoverY),
+    )
+    .toBe(true)
+
+  // Switching grid -> list glides the footer via Motion layout projection instead of jumping.
+  await page.locator('footer').scrollIntoViewIfNeeded()
+  await page.waitForTimeout(300)
+  const footerGlide = await page.evaluate(async () => {
+    const footer = document.querySelector('footer')!
+    const frames: { y: number; transform: string }[] = []
+    const record = () =>
+      frames.push({
+        y: Math.round(footer.getBoundingClientRect().y + window.scrollY),
+        transform: getComputedStyle(footer).transform,
+      })
+    record()
+    document.querySelector<HTMLButtonElement>('[aria-label="List view"]')?.click()
+    for (let i = 0; i < 24; i++) {
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+      record()
+    }
+    return {
+      startY: frames[0].y,
+      endY: frames[frames.length - 1].y,
+      transformedFrames: frames.filter((frame) => frame.transform !== 'none').length,
+    }
+  })
+
+  expect(footerGlide.endY).not.toBe(footerGlide.startY)
+  expect(footerGlide.transformedFrames).toBeGreaterThan(3)
 })

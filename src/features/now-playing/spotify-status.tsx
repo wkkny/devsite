@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, m } from 'motion/react'
 
 import { Tooltip } from '@/components/tooltip'
 import { EASE_OUT } from '@/lib/ease'
@@ -44,15 +44,23 @@ const mockPlaybacks = mockTracks.map(({ title, artist, album, hoursAgo }): NowPl
   },
 }))
 
-// Re-renders once a minute so "2h ago" stays accurate between polls. Call the
-// returned function when new data arrives so it isn't compared with a stale clock.
-function useNow() {
+// Re-renders once a minute while a relative timestamp is visible so "2h ago" stays accurate
+// between polls. Call the returned function when new data arrives so it isn't compared with a stale clock.
+function useNow(active: boolean) {
   const [now, setNow] = useState(Date.now)
 
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), CLOCK_TICK_MS)
-    return () => window.clearInterval(timer)
-  }, [])
+    if (!active) return
+    const tick = () => {
+      if (document.visibilityState !== 'hidden') setNow(Date.now())
+    }
+    const timer = window.setInterval(tick, CLOCK_TICK_MS)
+    document.addEventListener('visibilitychange', tick)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', tick)
+    }
+  }, [active])
 
   const updateNow = useCallback(() => setNow(Date.now()), [])
 
@@ -96,7 +104,10 @@ export function SpotifyStatus() {
   // last played song when Spotify goes idle or a poll fails (e.g. 429s).
   const [lastTrack, setLastTrack] = useState<NowPlayingTrack | null>(null)
   const playback = useMock ? mockPlaybacks[mockIndex] : livePlayback
-  const [now, updateNow] = useNow()
+  const track = playback?.track ?? lastTrack
+  const playing = playback?.status === 'playing'
+  const needsRelativeClock = Boolean(track && !playing && track.playedAt !== undefined)
+  const [now, updateNow] = useNow(needsRelativeClock)
 
   useEffect(() => {
     if (useMock) return
@@ -180,8 +191,6 @@ export function SpotifyStatus() {
 
   const reducedMotion = useReducedMotion()
   const barsRef = useRef<HTMLSpanElement>(null)
-  const track = playback?.track ?? lastTrack
-  const playing = playback?.status === 'playing'
   const imageUrl = track?.imageUrl
 
   // Load the cover ahead of time so the tooltip doesn't open with an empty frame.
@@ -211,7 +220,7 @@ export function SpotifyStatus() {
     <>
       {/* The track usually arrives after the hero has finished rising, so the status brings its
           own entrance rather than popping in at full opacity. */}
-      <motion.p
+      <m.p
         className="w-fit min-w-0 max-w-full text-sm leading-6 text-muted-foreground"
         initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 8, filter: 'blur(4px)' }}
         animate={
@@ -239,7 +248,7 @@ export function SpotifyStatus() {
           >
             {/* A new track rolls in from below while the last one lifts away. */}
             <AnimatePresence initial={false} mode="popLayout">
-              <motion.span
+              <m.span
                 key={`${track.title}\u0000${track.artist}`}
                 className="flex min-w-0 flex-1 items-baseline gap-1"
                 initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 6, filter: 'blur(3px)' }}
@@ -259,12 +268,12 @@ export function SpotifyStatus() {
                       {formatRelativeTime(track.playedAt, now)}
                     </span>
                   )}
-              </motion.span>
+              </m.span>
             </AnimatePresence>
             {/* The equalizer scales in and out with the track change instead of popping. */}
             <AnimatePresence initial={false}>
               {playing && (
-                <motion.span
+                <m.span
                   key="bars"
                   ref={barsRef}
                   aria-hidden="true"
@@ -277,12 +286,12 @@ export function SpotifyStatus() {
                   <span />
                   <span />
                   <span />
-                </motion.span>
+                </m.span>
               )}
             </AnimatePresence>
           </a>
         </Tooltip>
-      </motion.p>
+      </m.p>
       {useMock && (
         <button
           type="button"

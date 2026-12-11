@@ -1,18 +1,18 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 
 import { ThemeContext, type Theme } from '@/features/theme/theme-context'
-import { PixelReveal, type RevealColors } from '@/features/theme/pixel-reveal'
+import type { RevealColors } from '@/features/theme/pixel-reveal'
+import { loadPixelReveal, SKIP_FALLBACK_COVER_QUERY } from '@/features/theme/theme-preload'
 import { ThemeWave } from '@/features/theme/theme-wave'
 import { sendDitherPulse } from '@/lib/dither-pulse'
-import { prefersReducedMotion, REDUCED_MOTION_QUERY } from '@/lib/media'
+import { prefersReducedMotion } from '@/lib/media'
 import { WAVE_DURATION, WAVE_EASE, waveRadius, type WaveClock, type WaveOrigin } from '@/features/theme/wave'
+
+const PixelReveal = lazy(loadPixelReveal)
 
 // Matches --background in index.css, so the browser UI follows the site theme.
 const THEME_COLORS: Record<Theme, string> = { light: '#ffffff', dark: '#060606' }
-// Fallback only, for browsers without View Transitions: the full-screen pixel cover is too heavy
-// for phones, so they switch instantly there instead.
-const SKIP_FALLBACK_COVER_QUERY = `${REDUCED_MOTION_QUERY}, (pointer: coarse), (max-width: 768px)`
 
 function readColors(): RevealColors {
   const styles = getComputedStyle(document.documentElement)
@@ -166,19 +166,21 @@ function ThemeProvider({ children }: { children: ReactNode }) {
       {children}
       {wave && <ThemeWave key={wave.id} origin={wave.origin} oldColors={wave.oldColors} clock={wave.clock} />}
       {reveal && (
-        <PixelReveal
-          key={reveal.id}
-          colors={reveal.colors}
-          origin={reveal.origin}
-          onCovered={() => applyTheme(reveal.nextTheme)}
-          onRevealComplete={() => {
-            transitioning.current = false
-            setReveal((current) => current?.id === reveal.id ? null : current)
-            const queued = queuedReveal.current
-            queuedReveal.current = null
-            if (queued) toggleRef.current(queued)
-          }}
-        />
+        <Suspense fallback={null}>
+          <PixelReveal
+            key={reveal.id}
+            colors={reveal.colors}
+            origin={reveal.origin}
+            onCovered={() => applyTheme(reveal.nextTheme)}
+            onRevealComplete={() => {
+              transitioning.current = false
+              setReveal((current) => current?.id === reveal.id ? null : current)
+              const queued = queuedReveal.current
+              queuedReveal.current = null
+              if (queued) toggleRef.current(queued)
+            }}
+          />
+        </Suspense>
       )}
     </ThemeContext.Provider>
   )

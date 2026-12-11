@@ -36,14 +36,22 @@ export default function ProfileBanner() {
       if (!avatar) return
       const box = banner.getBoundingClientRect()
       const face = avatar.getBoundingClientRect()
-      setCalm({
+      const next: Calm = {
         x: face.left + face.width / 2 - box.left,
         y: face.top + face.height * 0.4 - box.top,
         radius: face.width * 0.7,
         strength: 0.45,
-      })
+      }
+      setCalm((current) =>
+        current &&
+        Math.abs(current.x - next.x) < 0.5 &&
+        Math.abs(current.y - next.y) < 0.5 &&
+        Math.abs(current.radius - next.radius) < 0.5 &&
+        current.strength === next.strength
+          ? current
+          : next,
+      )
     }
-    measure()
     const settled = window.setTimeout(measure, AVATAR_SETTLED_MS)
     const observer = new ResizeObserver(measure)
     observer.observe(banner)
