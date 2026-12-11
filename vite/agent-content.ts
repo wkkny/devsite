@@ -6,7 +6,9 @@ const owner = portfolioOwner
 const url = (path = '/') => new URL(path, owner.siteUrl).href
 const bookingUrl = `https://cal.com/${owner.calLink}`
 
-const summary = `${owner.role} in ${owner.location}.`
+const summary = `${owner.role} in ${owner.location}, ${owner.country}.`
+// A third-person statement of the facts, which is what answer engines quote about a person.
+const intro = `${owner.displayName} is a ${owner.role.toLowerCase()} based in ${owner.location}, ${owner.country}. ${owner.displayName} builds web interfaces and desktop apps, and is looking for a software engineering internship. Also known as ${owner.alternateNames.join(' and ')}.`
 
 const contacts = [
   { label: 'Email', href: `mailto:${owner.email}`, text: owner.email },
@@ -53,7 +55,9 @@ ${contacts.map((contact) => `- [${contact.label}](${contact.href})`).join('\n')}
 export function buildIndexMarkdown() {
   return `# ${owner.displayName}
 
-${owner.role} · ${owner.location}
+${owner.role} · ${owner.location}, ${owner.country}
+
+${intro}
 
 ${owner.bio}
 
@@ -89,55 +93,79 @@ Source: [wkkny/Devsite](https://github.com/wkkny/Devsite). Index for agents: [ll
 }
 
 export function buildRobotsTxt() {
+  // AI crawlers are allowed by name so the intent is explicit. Remove a block to opt out of that crawler.
+  const aiCrawlers = ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Google-Extended', 'Applebot-Extended']
   return `User-agent: *
 Allow: /
 Disallow: /api/
+
+${aiCrawlers.map((bot) => `User-agent: ${bot}\nAllow: /\nDisallow: /api/`).join('\n\n')}
 
 Sitemap: ${url('/sitemap.xml')}
 `
 }
 
-export function buildSitemapXml() {
+export function buildSitemapXml(lastModified = new Date().toISOString().slice(0, 10)) {
   const pages = [url('/'), url('/index.md'), url('/llms.txt'), url(owner.resumeUrl)]
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${pages.map((page) => `  <url><loc>${escapeHtml(page)}</loc></url>`).join('\n')}
+${pages.map((page) => `  <url><loc>${escapeHtml(page)}</loc><lastmod>${lastModified}</lastmod></url>`).join('\n')}
 </urlset>
 `
 }
 
 /** schema.org data for search engines and agents that read JSON-LD. */
-export function buildJsonLd() {
+export function buildJsonLd(lastModified = new Date().toISOString().slice(0, 10)) {
   const person = {
     '@type': 'Person',
     '@id': url('/#person'),
     name: owner.displayName,
+    alternateName: owner.alternateNames,
     jobTitle: owner.role,
     description: owner.bio,
     url: url('/'),
     email: `mailto:${owner.email}`,
-    address: { '@type': 'PostalAddress', addressLocality: owner.location },
+    address: { '@type': 'PostalAddress', addressLocality: owner.location, addressCountry: owner.countryCode },
+    homeLocation: { '@type': 'Place', name: `${owner.location}, ${owner.country}` },
+    mainEntityOfPage: { '@id': url('/#profile') },
     sameAs: [owner.githubUrl, owner.linkedinUrl, owner.xUrl],
     knowsAbout: techStack.map((tech) => tech.name),
-    subjectOf: projects.map((project) => ({
-      '@type': 'SoftwareSourceCode',
-      name: project.name,
-      description: project.description,
-      codeRepository: project.href,
-      programmingLanguage: project.stack,
-    })),
   }
+  const repositories = projects.map((project) => ({
+    '@type': 'SoftwareSourceCode',
+    '@id': `${project.href}#code`,
+    name: project.name,
+    description: project.description,
+    codeRepository: project.href,
+    url: project.href,
+    programmingLanguage: project.stack,
+    author: { '@id': person['@id'] },
+  }))
   const graph = {
     '@context': 'https://schema.org',
     '@graph': [
+      {
+        '@type': 'WebSite',
+        '@id': url('/#website'),
+        url: url('/'),
+        name: `${owner.displayName} — ${owner.role}`,
+        inLanguage: 'en',
+        publisher: { '@id': person['@id'] },
+      },
       person,
       {
         '@type': 'ProfilePage',
         '@id': url('/#profile'),
         url: url('/'),
         name: `${owner.displayName} — ${owner.role}`,
+        description: intro,
+        inLanguage: 'en',
+        dateModified: lastModified,
+        isPartOf: { '@id': url('/#website') },
+        about: { '@id': person['@id'] },
         mainEntity: { '@id': person['@id'] },
       },
+      ...repositories,
     ],
   }
   // A "<" inside a JSON string could close the script tag, so write it as an escape.
@@ -149,7 +177,8 @@ export function buildStaticHtml() {
   const link = (href: string, text: string) => `<a href="${escapeHtml(href)}">${escapeHtml(text)}</a>`
   return `<main>
       <h1>${escapeHtml(owner.displayName)}</h1>
-      <p>${escapeHtml(owner.role)} · ${escapeHtml(owner.location)}</p>
+      <p>${escapeHtml(owner.role)} · ${escapeHtml(owner.location)}, ${escapeHtml(owner.country)}</p>
+      <p>${escapeHtml(intro)}</p>
       <p>${escapeHtml(owner.bio)}</p>
       <h2>Contact</h2>
       <ul>

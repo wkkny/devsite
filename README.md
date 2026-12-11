@@ -119,8 +119,8 @@ The page is a React app, so a reader that doesn't run JavaScript would otherwise
 | --- | --- |
 | `/llms.txt` | Index for LLMs in the [llmstxt.org](https://llmstxt.org) format. |
 | `/index.md` | The whole page as Markdown. `vercel.json` also serves it at `/` when the request sends `Accept: text/markdown`. |
-| `/robots.txt`, `/sitemap.xml` | Crawling rules and the list of agent-readable files. `/api/` is disallowed. |
-| JSON-LD in `index.html` | schema.org `Person` and `ProfilePage`, including the projects. |
+| `/robots.txt`, `/sitemap.xml` | Crawling rules, with AI crawlers (GPTBot, ClaudeBot, PerplexityBot and others) allowed by name, and the list of agent-readable files with `lastmod` dates. `/api/` is disallowed. |
+| JSON-LD in `index.html` | One schema.org graph: `WebSite`, `ProfilePage`, `Person` and a `SoftwareSourceCode` node per project. |
 | `<noscript>` in `index.html` | Plain HTML copy of the content for fetch-only agents. |
 | `Link` headers, `rel="alternate"` | Point agents at `/llms.txt` and `/index.md` from `/`. |
 
