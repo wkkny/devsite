@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { animate, motion } from 'motion/react'
+import { animate, m } from 'motion/react'
 import { FiEye } from 'react-icons/fi'
 
 import { Tooltip } from '@/components/tooltip'
@@ -150,7 +150,7 @@ export function ViewerCounter({ startAnimation }: { startAnimation: boolean }) {
           <span aria-hidden="true" className="inline-flex h-[1.1em] min-w-[3ch] items-center justify-end leading-none tabular-nums">—</span>
         ) : (
           // The number rolls up into place as it starts counting.
-          <motion.span
+          <m.span
             aria-hidden="true"
             // Holds three digits of room, so the controls beside it don't shift when the count lands.
             className="inline-flex h-[1.1em] min-w-[3ch] items-center justify-end leading-none tabular-nums"
@@ -159,7 +159,7 @@ export function ViewerCounter({ startAnimation }: { startAnimation: boolean }) {
             transition={{ duration: 0.22, ease: EASE_OUT }}
           >
             <CountUp value={viewers} />
-          </motion.span>
+          </m.span>
         )}
       </output>
     </Tooltip>

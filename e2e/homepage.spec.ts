@@ -138,6 +138,41 @@ test('calendar has one tab stop and supports keyboard navigation and selection',
   await expect(latest).toBeFocused()
 })
 
+test('calendar updates the tooltip, selected range and level filter as days change', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-10-01T12:00:00Z'))
+  await stubHomepageApis(page)
+  await page.route('https://github-contributions-api.jogruber.de/**', (route) => route.fulfill({
+    json: { contributions: [
+      { date: '2026-01-05', count: 3, level: 2 },
+      { date: '2026-01-07', count: 1, level: 1 },
+    ] },
+  }))
+  await page.goto('/')
+
+  const monday = page.getByRole('button', { name: '3 contributions on Mon, Jan 5' })
+  const wednesday = page.getByRole('button', { name: '1 contribution on Wed, Jan 7' })
+  const thursday = page.locator('[data-date="2026-01-08"]')
+  const tooltip = page.getByRole('tooltip')
+  await monday.click()
+  await wednesday.hover()
+  await expect(tooltip).toContainText('4 contributions')
+  await expect(tooltip).toContainText('3 days')
+  await expect(monday).not.toHaveAttribute('aria-describedby')
+  await expect(wednesday).toHaveAccessibleDescription(/4 contributions/)
+  await wednesday.click()
+  await thursday.hover()
+  await expect(wednesday).toHaveAttribute('aria-pressed', 'true')
+  await expect(tooltip).toContainText('3 days')
+  await expect(thursday).toHaveCSS('opacity', '0.25')
+  await page.keyboard.press('Escape')
+  await expect(monday).toHaveAttribute('aria-pressed', 'false')
+  await expect(thursday).toHaveCSS('opacity', '1')
+
+  await page.getByRole('button', { name: 'Show only level 2 days' }).hover()
+  await expect(monday).toHaveCSS('opacity', '1')
+  await expect(wednesday).toHaveCSS('opacity', '0.25')
+})
+
 test('calendar shows one calendar year at a time, starting from 2026', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2027-02-10T12:00:00Z'))
   const years: string[] = []
@@ -227,4 +262,36 @@ test('with reduced motion the header banner still draws, and holds still', async
   await page.waitForTimeout(1200)
   const second = await banner.screenshot()
   expect(second.equals(first)).toBe(true)
+})
+
+test('initial load preloads critical hero assets, defers interaction-only chunks, and pauses offscreen marquee', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await stubHomepageApis(page)
+
+  const requestedUrls: string[] = []
+  page.on('request', (request) => requestedUrls.push(request.url()))
+
+  await page.goto('/', { waitUntil: 'networkidle' })
+  await expect(page.getByRole('heading', { name: 'Kritiraj' })).toBeVisible()
+
+  // Critical hero image and primary fonts are preloaded in the document head.
+  await expect(page.locator('link[rel="preload"][as="image"][fetchpriority="high"]')).toHaveAttribute(
+    'href',
+    /\/assets\/profile-picture-.*\.webp$/,
+  )
+  await expect(page.locator('link[rel="preload"][as="font"][href*="instrument-serif-latin"]')).toHaveCount(1)
+  await expect(page.locator('link[rel="preload"][as="font"][href*="geist-latin"]')).toHaveCount(1)
+
+  // Interaction-only features stay out of initial page load until a visitor interacts with them.
+  for (const deferred of ['/assets/email-menu-', '/assets/resume-viewer-', '/assets/pdf-', '/assets/click-sound-', '/assets/Cal.es-']) {
+    expect(requestedUrls.some((url) => url.includes(deferred))).toBe(false)
+  }
+
+  // Marquee pauses when scrolled offscreen and resumes when brought into view.
+  const marquee = page.locator('.tech-marquee')
+  await marquee.scrollIntoViewIfNeeded()
+  await expect(marquee).not.toHaveAttribute('data-offscreen', '')
+  await page.locator('footer').scrollIntoViewIfNeeded()
+  await expect(marquee).toHaveAttribute('data-offscreen', '')
 })

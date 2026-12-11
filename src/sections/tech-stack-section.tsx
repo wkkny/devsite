@@ -1,5 +1,5 @@
-import { useRef } from 'react'
-import { motion, useInView } from 'motion/react'
+import { useEffect, useRef } from 'react'
+import { m, useInView } from 'motion/react'
 import { SiElectron, SiFastapi, SiOllama, SiReact, SiSwift, SiTailwindcss, SiTypescript, SiVite } from 'react-icons/si'
 import type { IconType } from 'react-icons'
 
@@ -50,10 +50,26 @@ function TechLogos({ hidden = false }: { hidden?: boolean }) {
 export function TechStackSection() {
   const reducedMotion = useReducedMotion()
   const sectionRef = useRef<HTMLElement>(null)
+  const marqueeRef = useRef<HTMLDivElement>(null)
   const sectionInView = useInView(sectionRef, revealViewport)
 
+  // Pause the continuous marquee animation while scrolled off-screen to avoid idle GPU work.
+  useEffect(() => {
+    const marquee = marqueeRef.current
+    if (!marquee || reducedMotion || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) delete marquee.dataset.offscreen
+      else marquee.dataset.offscreen = ''
+    })
+    observer.observe(marquee)
+    return () => {
+      observer.disconnect()
+      delete marquee.dataset.offscreen
+    }
+  }, [reducedMotion])
+
   return (
-    <motion.section
+    <m.section
       ref={sectionRef}
       id="tech-stack"
       aria-labelledby="tech-stack-heading"
@@ -72,7 +88,7 @@ export function TechStackSection() {
       {/* Two identical sets scroll by in a loop. Under reduced motion there's no loop: the sets are
           hidden and the single set wraps onto as many rows as it needs. */}
       <TooltipGroup side="top">
-        <div className="tech-marquee relative mt-6 w-full overflow-hidden">
+        <div ref={marqueeRef} className="tech-marquee relative mt-6 w-full overflow-hidden">
           <div className="tech-marquee-track flex w-max">
             <TechLogos />
             <TechLogos hidden />
@@ -82,6 +98,6 @@ export function TechStackSection() {
         </div>
       </TooltipGroup>
 
-    </motion.section>
+    </m.section>
   )
 }

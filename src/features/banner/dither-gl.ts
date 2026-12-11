@@ -240,14 +240,23 @@ export function createDitherRenderer(canvas: HTMLCanvasElement): DitherRenderer 
       gl.uniform4f(u.hover, hover.x, hover.y, hover.strength, hover.displacement / hover.radius)
       gl.uniform2f(u.hoverShape, hover.radius, hover.boost)
       const count = Math.min(frame.rings.length, MAX_RINGS)
-      for (let i = 0; i < count; i++) {
-        const ring = frame.rings[i]
-        rings.set([ring.x, ring.y, ring.radius, ring.fade], i * 4)
-        ringShape.set([ring.width, ring.strength, ring.boost], i * 3)
-      }
       gl.uniform1i(u.ringCount, count)
-      gl.uniform4fv(u.rings, rings)
-      gl.uniform3fv(u.ringShape, ringShape)
+      if (count > 0) {
+        for (let i = 0; i < count; i++) {
+          const ring = frame.rings[i]
+          const o4 = i * 4
+          rings[o4] = ring.x
+          rings[o4 + 1] = ring.y
+          rings[o4 + 2] = ring.radius
+          rings[o4 + 3] = ring.fade
+          const o3 = i * 3
+          ringShape[o3] = ring.width
+          ringShape[o3 + 1] = ring.strength
+          ringShape[o3 + 2] = ring.boost
+        }
+        gl.uniform4fv(u.rings, rings)
+        gl.uniform3fv(u.ringShape, ringShape)
+      }
       gl.drawArrays(gl.TRIANGLES, 0, 3)
     },
     dispose() {

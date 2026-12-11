@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { motion, useInView } from 'motion/react'
+import { m, useInView } from 'motion/react'
 import { FiArrowUpRight, FiGrid, FiList } from 'react-icons/fi'
 
 import { Tooltip, TooltipGroup } from '@/components/tooltip'
@@ -19,7 +19,7 @@ const VIEW_ITEM = 'relative isolate hover:bg-muted/40 aria-pressed:bg-transparen
 // Slides to the chosen view on the same timing as the cards morphing below it.
 function ViewPill({ reducedMotion }: { reducedMotion: boolean }) {
   return (
-    <motion.span
+    <m.span
       layoutId="project-view-pill"
       aria-hidden="true"
       className="absolute inset-0 -z-10 rounded-[inherit] bg-muted"
@@ -48,14 +48,14 @@ export function ProjectsSection() {
   }
 
   return (
-    <motion.section
+    <m.section
       ref={sectionRef}
       id="projects"
       aria-labelledby="projects-heading"
       initial="hidden"
       animate={sectionInView ? 'shown' : 'hidden'}
     >
-      <motion.div variants={reducedMotion ? revealFade : revealRise} className="mb-4 flex flex-wrap items-center justify-between gap-4">
+      <m.div variants={reducedMotion ? revealFade : revealRise} className="mb-4 flex flex-wrap items-center justify-between gap-4">
         <SectionHeading id="projects-heading">Featured Projects</SectionHeading>
         <div className="flex flex-wrap items-center gap-3 sm:gap-6">
           {desktopProjects ? (
@@ -84,17 +84,17 @@ export function ProjectsSection() {
             </TooltipGroup>
           ) : null}
         </div>
-      </motion.div>
+      </m.div>
       {/* Cards rise in one after another the first time the section is seen. In the list each row
           carries its own top rule, so the dividers travel with the rows and draw in once they land. */}
-      <motion.div
+      <m.div
         variants={reducedMotion ? revealFade : revealStagger}
         data-view={visibleProjectView}
         onPointerLeave={() => setHighlightedProject(null)}
         className={visibleProjectView === 'grid' ? 'grid gap-5 md:grid-cols-2' : 'isolate flex flex-col'}
       >
         {projects.map((project, index) => (
-          <motion.div key={project.name} variants={reducedMotion ? revealStatic : revealItem} className={visibleProjectView === 'grid' ? 'h-full' : undefined}>
+          <m.div key={project.name} variants={reducedMotion ? revealStatic : revealItem} className={visibleProjectView === 'grid' ? 'h-full' : undefined}>
             <ProjectCard
               project={project}
               view={visibleProjectView}
@@ -103,9 +103,9 @@ export function ProjectsSection() {
               highlighted={highlightedProject === project.name}
               onHighlight={() => setHighlightedProject(project.name)}
             />
-          </motion.div>
+          </m.div>
         ))}
-      </motion.div>
+      </m.div>
       <div className="mt-8 flex justify-center">
         <a
           className="inline-flex items-center gap-1.5 rounded-full border border-border px-4 py-2 type-label text-foreground transition-colors duration-200 hover:border-portfolio-blue hover:text-portfolio-blue focus-visible:border-portfolio-blue focus-visible:text-portfolio-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -117,6 +117,8 @@ export function ProjectsSection() {
           <FiArrowUpRight aria-hidden="true" className="size-3.5" />
         </a>
       </div>
-    </motion.section>
+    </m.section>
   )
 }
+
+export default ProjectsSection

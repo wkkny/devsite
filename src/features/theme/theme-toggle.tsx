@@ -1,13 +1,18 @@
 import type { ComponentProps } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, m } from 'motion/react'
 import { LuMoon, LuSun } from 'react-icons/lu'
 
 import { Button } from '@/components/ui/button'
 import { useTheme } from '@/features/theme/theme-context'
-import { click8bitSound } from '@/features/theme/click-8bit'
+import { warmThemeTransition } from '@/features/theme/theme-preload'
 import { SPRING_SWAP } from '@/lib/ease'
 import { useReducedMotion } from '@/lib/media'
-import { playSound, warmSound } from '@/features/theme/sound-engine'
+
+let soundModule: Promise<typeof import('@/features/theme/click-sound')> | null = null
+function loadClickSound() {
+  soundModule ??= import('@/features/theme/click-sound')
+  return soundModule
+}
 
 // Spreads the rest of its props so a wrapper such as Tooltip can attach its handlers.
 function ThemeToggle({
@@ -20,15 +25,21 @@ function ThemeToggle({
   const nextTheme = theme === 'dark' ? 'light' : 'dark'
   const Icon = nextTheme === 'dark' ? LuMoon : LuSun
 
+  function warm() {
+    warmThemeTransition()
+    void loadClickSound()
+      .then((module) => module.warmClickSound())
+      .catch(() => undefined)
+  }
+
   function handleToggle(event: Parameters<NonNullable<typeof onClick>>[0]) {
     onClick?.(event)
     const rect = event.currentTarget.getBoundingClientRect()
     if (!toggleTheme({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 })) return
 
-    void playSound(click8bitSound.dataUri, {
-      volume: 0.25,
-      playbackRate: nextTheme === 'dark' ? 0.85 : 1.25,
-    }).catch(() => undefined)
+    void loadClickSound()
+      .then((module) => module.playClickSound(nextTheme === 'dark' ? 0.85 : 1.25))
+      .catch(() => undefined)
   }
 
   return (
@@ -43,17 +54,21 @@ function ThemeToggle({
       onClick={handleToggle}
       onPointerEnter={(event) => {
         props.onPointerEnter?.(event)
-        warmSound(click8bitSound.dataUri)
+        warm()
       }}
       onFocus={(event) => {
         props.onFocus?.(event)
-        warmSound(click8bitSound.dataUri)
+        warm()
+      }}
+      onTouchStart={(event) => {
+        props.onTouchStart?.(event)
+        warm()
       }}
       className={className}
     >
       {/* The sun and moon trade places with a quarter turn. */}
       <AnimatePresence initial={false} mode="popLayout">
-        <motion.span
+        <m.span
           key={nextTheme}
           className="flex"
           initial={reducedMotion ? { opacity: 0 } : { opacity: 0, rotate: -90, scale: 0.5 }}
@@ -62,7 +77,7 @@ function ThemeToggle({
           transition={reducedMotion ? { duration: 0.15 } : SPRING_SWAP}
         >
           <Icon aria-hidden="true" className="size-5" />
-        </motion.span>
+        </m.span>
       </AnimatePresence>
     </Button>
   )

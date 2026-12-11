@@ -1,4 +1,4 @@
-import { motion } from 'motion/react'
+import { m } from 'motion/react'
 import { FaXTwitter } from 'react-icons/fa6'
 import { FiDownload, FiFileText, FiGithub, FiLinkedin } from 'react-icons/fi'
 
@@ -28,7 +28,7 @@ export function SiteFooter() {
 
   // Glides with the projects when switching between grid and list changes their height.
   return (
-    <motion.footer
+    <m.footer
       layout="position"
       transition={{ layout: reducedMotion ? { duration: 0 } : LAYOUT_SWAP }}
       className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-border py-6 type-label text-muted-foreground"
@@ -54,6 +54,6 @@ export function SiteFooter() {
           </TooltipGroup>
         </ul>
       </nav>
-    </motion.footer>
+    </m.footer>
   )
 }

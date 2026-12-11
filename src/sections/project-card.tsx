@@ -1,5 +1,5 @@
-import type { PointerEvent } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { useEffect, useRef, type PointerEvent } from 'react'
+import { AnimatePresence, m } from 'motion/react'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { FiArrowUpRight } from 'react-icons/fi'
@@ -24,7 +24,7 @@ type ProjectCardProps = {
   onHighlight?: () => void
 }
 
-const MotionCard = motion.create(Card)
+const MotionCard = m.create(Card)
 
 const CARD_SPRING = { type: 'spring', stiffness: 520, damping: 34, mass: 0.6 } as const
 
@@ -32,6 +32,45 @@ export function ProjectCard({ project, view, animateSwap, divided = false, highl
   const reducedMotion = useReducedMotion()
   const isList = view === 'list'
   const layoutTransition = reducedMotion ? { duration: 0 } : LAYOUT_SWAP
+  // Coalesce pointer-move and scroll/resize spotlight updates to one rAF read+write per frame so
+  // --mx/--my always reflect the live card bounding box without per-event layout thrash.
+  const hoveredTargetRef = useRef<HTMLDivElement | null>(null)
+  const lastClientRef = useRef<{ x: number; y: number } | null>(null)
+  const rafRef = useRef(0)
+
+  function scheduleSpotlightUpdate() {
+    if (rafRef.current) return
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = 0
+      const target = hoveredTargetRef.current
+      const pointer = lastClientRef.current
+      if (!target || !pointer) return
+      const rect = target.getBoundingClientRect()
+      target.style.setProperty('--mx', `${pointer.x - rect.left}px`)
+      target.style.setProperty('--my', `${pointer.y - rect.top}px`)
+    })
+  }
+
+  useEffect(() => {
+    if (isList) {
+      hoveredTargetRef.current = null
+      lastClientRef.current = null
+      return
+    }
+    const refresh = () => {
+      if (hoveredTargetRef.current && lastClientRef.current) scheduleSpotlightUpdate()
+    }
+    window.addEventListener('scroll', refresh, { passive: true, capture: true })
+    window.addEventListener('resize', refresh, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', refresh, { capture: true })
+      window.removeEventListener('resize', refresh)
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current)
+        rafRef.current = 0
+      }
+    }
+  }, [isList])
 
   // The card, mark, title and link keep their shape between views, so they glide to their new places.
   // The description and tags rewrap, so the old copy fades out at once and the new copy fades in at
@@ -57,14 +96,30 @@ export function ProjectCard({ project, view, animateSwap, divided = false, highl
       initial={false}
       animate={{ borderRadius: isList ? 0 : 12 }}
       {...lift}
-      onPointerEnter={isList ? (event: PointerEvent) => event.pointerType === 'mouse' && onHighlight?.() : undefined}
+      onPointerEnter={
+        isList
+          ? (event: PointerEvent) => event.pointerType === 'mouse' && onHighlight?.()
+          : (event: PointerEvent<HTMLDivElement>) => {
+              hoveredTargetRef.current = event.currentTarget
+              lastClientRef.current = { x: event.clientX, y: event.clientY }
+              scheduleSpotlightUpdate()
+            }
+      }
+      onPointerLeave={
+        isList
+          ? undefined
+          : () => {
+              hoveredTargetRef.current = null
+              lastClientRef.current = null
+            }
+      }
       onPointerMove={
         isList
           ? undefined
           : (event: PointerEvent<HTMLDivElement>) => {
-              const rect = event.currentTarget.getBoundingClientRect()
-              event.currentTarget.style.setProperty('--mx', `${event.clientX - rect.left}px`)
-              event.currentTarget.style.setProperty('--my', `${event.clientY - rect.top}px`)
+              hoveredTargetRef.current = event.currentTarget
+              lastClientRef.current = { x: event.clientX, y: event.clientY }
+              scheduleSpotlightUpdate()
             }
       }
       className={
@@ -87,7 +142,7 @@ export function ProjectCard({ project, view, animateSwap, divided = false, highl
           behind every row (the list is its stacking context), so it never covers a neighbour mid-glide. */}
       <AnimatePresence>
         {isList && highlighted && (
-          <motion.span
+          <m.span
             // Reduced motion keeps the highlight but drops its travel between rows.
             layoutId={reducedMotion ? undefined : 'project-row-highlight'}
             aria-hidden="true"
@@ -109,7 +164,7 @@ export function ProjectCard({ project, view, animateSwap, divided = false, highl
                 place, and grows back with the grid. */}
             <AnimatePresence initial={false} mode="popLayout">
               {!isList && (
-                <motion.div
+                <m.div
                   key="mark"
                   layout="position"
                   transition={{ layout: layoutTransition, duration: 0.2, ease: EASE_OUT }}
@@ -123,10 +178,10 @@ export function ProjectCard({ project, view, animateSwap, divided = false, highl
                       {project.mark}
                     </AvatarFallback>
                   </Avatar>
-                </motion.div>
+                </m.div>
               )}
             </AnimatePresence>
-            <motion.div layout="position" transition={{ layout: layoutTransition }}>
+            <m.div layout="position" transition={{ layout: layoutTransition }}>
               <CardTitle className="font-sans text-lg leading-snug font-medium tracking-[-0.015em]">
                 {/* The title is the card's one link; its ::after stretches over the whole card, so anywhere
                     on it opens the repo. Hovering draws the title's underline and slides the arrow out. */}
@@ -141,16 +196,16 @@ export function ProjectCard({ project, view, animateSwap, divided = false, highl
                   <FiArrowUpRight aria-hidden="true" className="project-link-icon size-4 text-muted-foreground" />
                 </a>
               </CardTitle>
-            </motion.div>
+            </m.div>
           </div>
         </div>
-        <motion.div layout="position" transition={{ layout: layoutTransition }} className="relative">
+        <m.div layout="position" transition={{ layout: layoutTransition }} className="relative">
           <AnimatePresence initial={false} mode="popLayout">
-            <motion.p key={view} {...swapIn} className="leading-6 text-pretty text-muted-foreground">
+            <m.p key={view} {...swapIn} className="leading-6 text-pretty text-muted-foreground">
               {project.description}
-            </motion.p>
+            </m.p>
           </AnimatePresence>
-        </motion.div>
+        </m.div>
       </CardHeader>
     </MotionCard>
   )

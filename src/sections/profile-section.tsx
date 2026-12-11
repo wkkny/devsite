@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState, type ComponentType } from 'react'
-import { motion } from 'motion/react'
+import { m } from 'motion/react'
 import { FiMapPin } from 'react-icons/fi'
 
 import { SpotifyStatus } from '@/features/now-playing/spotify-status'
@@ -31,10 +31,9 @@ const avatarTransition = {
   default: { type: 'spring', stiffness: 380, damping: 32, mass: 0.7, delay: 0.18 },
 } as const
 
-// The hero copy rises line by line from under a soft blur, 65ms apart, while the avatar lands:
-// far enough apart to read as a cascade rather than one block fading in.
-const COPY_DELAY = 0.3
-const COPY_STAGGER = 0.065
+// Start the copy with the avatar so the bio is readable before the banner finishes.
+const COPY_DELAY = 0.18
+const COPY_STAGGER = 0.045
 
 // Reads the theme here rather than in ProfileSection, so a theme switch re-renders only the
 // toggle and its label, not the whole hero, inside the view transition's frozen frame.
@@ -59,7 +58,7 @@ export function ProfileSection() {
     return {
       initial: { opacity: 0, y: 12, filter: 'blur(5px)' },
       animate: { opacity: 1, y: 0, filter: 'blur(0px)', transitionEnd: { filter: 'none' } },
-      transition: { duration: 0.5, ease: EASE_OUT, delay: COPY_DELAY + step * COPY_STAGGER },
+      transition: { duration: 0.36, ease: EASE_OUT, delay: COPY_DELAY + step * COPY_STAGGER },
     }
   }
 
@@ -73,7 +72,7 @@ export function ProfileSection() {
           if (event.detail > 1) event.preventDefault()
         }}
       >
-        <motion.div
+        <m.div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
           initial={reducedMotion ? { opacity: 0 } : { clipPath: 'polygon(0 0, 8% 0, 0 100%, 0 100%)' }}
@@ -85,10 +84,10 @@ export function ProfileSection() {
           <Suspense fallback={null}>
             <ProfileBanner />
           </Suspense>
-        </motion.div>
+        </m.div>
       </div>
       <div className="relative z-20 -mt-24 flex flex-col gap-5 sm:-mt-32 sm:gap-6">
-        <motion.img
+        <m.img
           src={profilePicture}
           alt={portfolioOwner.profilePictureAlt}
           className="size-44 object-contain select-none sm:size-56"
@@ -104,16 +103,16 @@ export function ProfileSection() {
           <div className="relative flex min-w-0 items-center justify-between gap-2">
             {/* The name slides up out of its own line, so the serif gets a beat to itself. */}
             <h1 id="profile-name" className="min-w-0 overflow-hidden pb-[0.08em] font-heading text-[2.5rem] leading-[1.05] tracking-[-0.015em] text-balance sm:text-[3.5rem]">
-              <motion.span
+              <m.span
                 className="inline-block"
                 initial={reducedMotion ? { opacity: 0 } : { y: '110%' }}
                 animate={reducedMotion ? { opacity: 1 } : { y: 0 }}
-                transition={reducedMotion ? { duration: 0.2, ease: EASE_OUT } : { duration: 0.7, ease: EASE_OUT, delay: COPY_DELAY - 0.06 }}
+                transition={reducedMotion ? { duration: 0.2, ease: EASE_OUT } : { duration: 0.54, ease: EASE_OUT, delay: COPY_DELAY - 0.06 }}
               >
                 {portfolioOwner.displayName}
-              </motion.span>
+              </m.span>
             </h1>
-            <motion.div
+            <m.div
               role="group"
               aria-label="Site controls"
               className="inline-flex h-10 shrink-0 items-center gap-1 rounded-xl p-1 sm:absolute sm:-top-[7.5rem] sm:right-0"
@@ -128,22 +127,22 @@ export function ProfileSection() {
                 <span aria-hidden="true" className="h-5 w-px bg-border" />
                 <ThemeToggleWithTooltip />
               </TooltipGroup>
-            </motion.div>
+            </m.div>
           </div>
-          <motion.div {...rise(1)} className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 type-label text-muted-foreground">
+          <m.div {...rise(1)} className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 type-label text-muted-foreground">
             <p>{portfolioOwner.role}</p>
             <p className="inline-flex items-center gap-1.5 whitespace-nowrap">
               <FiMapPin aria-hidden="true" className="size-3 shrink-0" strokeWidth={2} />
               {portfolioOwner.location}
             </p>
-          </motion.div>
-          <motion.p {...rise(2)} className="mt-5 max-w-[60ch] text-[0.9375rem] leading-[1.65] text-pretty text-foreground/85">{portfolioOwner.bio}</motion.p>
-          <motion.div {...rise(3)}>
+          </m.div>
+          <m.p {...rise(2)} className="mt-5 max-w-[60ch] text-[0.9375rem] leading-[1.65] text-pretty text-foreground/85">{portfolioOwner.bio}</m.p>
+          <m.div {...rise(3)}>
             <SocialLinks />
-          </motion.div>
-          <motion.div {...rise(4)} className="mt-5 min-h-6 w-fit max-w-full">
+          </m.div>
+          <m.div {...rise(4)} className="mt-5 min-h-6 w-fit max-w-full">
             <SpotifyStatus />
-          </motion.div>
+          </m.div>
         </div>
       </div>
     </section>

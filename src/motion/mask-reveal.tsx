@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from 'react'
-import { motion, useInView, type Variants } from 'motion/react'
+import { m, useInView, type Variants } from 'motion/react'
 
 import { EASE_OUT } from '@/lib/ease'
 import { useReducedMotion } from '@/lib/media'
@@ -28,14 +28,14 @@ export function MaskReveal({ children }: { children: ReactNode }) {
   return (
     // The line itself is watched: the text starts clipped below it, so it never counts as visible.
     <span ref={ref} className="block overflow-hidden pb-[0.08em]">
-      <motion.span
+      <m.span
         className="inline-block"
         variants={reducedMotion ? fade : slide}
         initial="hidden"
         animate={inView ? 'shown' : 'hidden'}
       >
         {children}
-      </motion.span>
+      </m.span>
     </span>
   )
 }
